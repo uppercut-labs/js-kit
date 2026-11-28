@@ -1,9 +1,10 @@
-import { createReadStream } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { contentTypeFor } from './mime.js';
 import { resolveStaticPath } from './path.js';
 import { parseRange } from './range.js';
@@ -164,36 +165,59 @@ export function createStaticHandler(options: StaticOptions): StaticHandler {
       reply(404, urlPath, 'Not found\n');
     };
     const send = async (found: Found, urlPath: string) => {
-      const info = await stat(found.file);
-      const cache = typeof options.cacheControl === 'function' ? options.cacheControl(urlPath) : (options.cacheControl ?? 'no-cache');
-      const custom = typeof options.headers === 'function' ? options.headers(found.file) : (options.headers ?? {});
-      const headers: Record<string, string | number> = {
-        ...custom,
-        'content-type': contentTypeFor(found.file, options.mime),
-        'cache-control': cache,
-        'last-modified': info.mtime.toUTCString(),
-      };
-      if (rangesOn) headers['accept-ranges'] = 'bytes';
+      // Open the file once and take every fact about it (size, validators, body) from that one handle, so a
+      // file that is replaced while this request runs cannot give a length from one version and bytes from another.
+      let handle: FileHandle;
+      try {
+        handle = await open(found.file, 'r');
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'EISDIR') return await notFound(urlPath);
+        throw error;
+      }
+      let streaming = false;
+      try {
+        const info = await handle.stat({ bigint: true });
+        if (!info.isFile()) return await notFound(urlPath);
+        const size = Number(info.size);
+        const modifiedMs = Number(info.mtimeNs / 1_000_000n);
+        const lastModified = new Date(modifiedMs).toUTCString();
+        const etag = `"${info.size.toString(16)}-${info.mtimeNs.toString(16)}-${info.ino.toString(16)}"`;
+        const cache = typeof options.cacheControl === 'function' ? options.cacheControl(urlPath) : (options.cacheControl ?? 'no-cache');
+        const custom = typeof options.headers === 'function' ? options.headers(found.file) : (options.headers ?? {});
+        const headers: Record<string, string | number> = {
+          ...custom,
+          'content-type': contentTypeFor(found.file, options.mime),
+          'cache-control': cache,
+          etag,
+          'last-modified': lastModified,
+        };
+        if (rangesOn) headers['accept-ranges'] = 'bytes';
 
-      const range = rangesOn ? parseRange(request.headers.range, info.size) : null;
-      if (range === 'unsatisfiable') {
-        response.writeHead(416, { ...headers, 'content-range': `bytes */${info.size}`, 'content-length': 0 });
-        response.end();
-        finish(416, urlPath, 'none');
-        return;
+        const range =
+          rangesOn && ifRangeMatches(request.headers['if-range'], etag, lastModified, modifiedMs) ? parseRange(request.headers.range, size) : null;
+        if (range === 'unsatisfiable') {
+          response.writeHead(416, { ...headers, 'content-range': `bytes */${size}`, 'content-length': 0 });
+          response.end();
+          finish(416, urlPath, 'none');
+          return;
+        }
+        const status = range === null ? 200 : 206;
+        headers['content-length'] = range === null ? size : range.end - range.start + 1;
+        if (range !== null) headers['content-range'] = `bytes ${range.start}-${range.end}/${size}`;
+        response.writeHead(status, headers);
+        finish(status, urlPath, found.served);
+        if (method === 'HEAD' || size === 0) {
+          response.end();
+          return;
+        }
+        // The stream owns the handle from here and closes it when it ends, fails or the client goes away.
+        // It never reads past the size that was announced, even if the file grows in place.
+        streaming = true;
+        pipeline(handle.createReadStream({ start: range?.start ?? 0, end: range?.end ?? size - 1 }), response, () => undefined);
+      } finally {
+        if (!streaming) await handle.close().catch(() => undefined);
       }
-      const status = range === null ? 200 : 206;
-      headers['content-length'] = range === null ? info.size : range.end - range.start + 1;
-      if (range !== null) headers['content-range'] = `bytes ${range.start}-${range.end}/${info.size}`;
-      response.writeHead(status, headers);
-      finish(status, urlPath, found.served);
-      if (method === 'HEAD' || info.size === 0) {
-        response.end();
-        return;
-      }
-      createReadStream(found.file, range === null ? undefined : { start: range.start, end: range.end })
-        .on('error', () => response.destroy())
-        .pipe(response);
     };
 
     try {
@@ -300,6 +324,23 @@ export async function startStaticServer(options: StartOptions): Promise<RunningS
         server.closeAllConnections();
       }),
   };
+}
+
+/**
+ * Whether a `Range` request may be answered with a partial body, given its `If-Range` header (RFC 9110 section 13.1.5).
+ * A missing header always matches. An entity tag must equal the current one under strong comparison. A date must
+ * equal `Last-Modified` exactly, and only counts when the file was last changed at least a second ago, because a
+ * second-resolution date cannot tell apart two writes inside the same second. Anything else means the client's copy
+ * is stale or unknown, so the whole file is sent.
+ */
+function ifRangeMatches(header: string | string[] | undefined, etag: string, lastModified: string, modifiedMs: number): boolean {
+  if (header === undefined) return true;
+  if (Array.isArray(header)) return false;
+  const value = header.trim();
+  if (value.startsWith('"')) return value === etag;
+  if (value.startsWith('W/')) return false;
+  const sent = Date.parse(value);
+  return Number.isFinite(sent) && value === lastModified && Date.now() - modifiedMs >= 1000;
 }
 
 function normalizeBase(base: string | undefined): string {

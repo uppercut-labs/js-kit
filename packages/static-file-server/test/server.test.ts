@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -542,4 +542,225 @@ describe('mounts', () => {
     expect((await raw(server, '/docs/media/clip.bin')).body).toBe('0123456789');
     expect((await raw(server, '/media/clip.bin')).status).toBe(404);
   });
+});
+
+describe('If-Range', () => {
+  it('sends a validator with the file', async () => {
+    const server = await start();
+    const res = await raw(server, '/assets/data.bin');
+    expect(res.headers['etag']).toMatch(/^"[0-9a-z-]+"$/);
+    expect(res.headers['last-modified']).toBeTruthy();
+  });
+
+  it('answers 206 when If-Range matches the ETag or the Last-Modified date', async () => {
+    const aged = new Date(Date.now() - 60_000);
+    await utimes(path.join(site, 'assets', 'data.bin'), aged, aged);
+    const server = await start();
+    const first = await raw(server, '/assets/data.bin');
+    const byTag = await raw(server, '/assets/data.bin', { headers: { range: 'bytes=2-5', 'if-range': String(first.headers['etag']) } });
+    expect(byTag.status).toBe(206);
+    expect(byTag.body).toBe('2345');
+    const byDate = await raw(server, '/assets/data.bin', { headers: { range: 'bytes=2-5', 'if-range': String(first.headers['last-modified']) } });
+    expect(byDate.status).toBe(206);
+    expect(byDate.body).toBe('2345');
+  });
+
+  it('answers 200 with the whole file when If-Range no longer matches', async () => {
+    const server = await start();
+    const stale = ['"stale-tag"', 'W/"stale-tag"', 'Thu, 01 Jan 1970 00:00:00 GMT', 'not a validator'];
+    for (const validator of stale) {
+      const res = await raw(server, '/assets/data.bin', { headers: { range: 'bytes=2-5', 'if-range': validator } });
+      expect(res.status, validator).toBe(200);
+      expect(res.body, validator).toBe('0123456789');
+      expect(res.headers['content-length'], validator).toBe('10');
+      expect(res.headers['content-range'], validator).toBeUndefined();
+    }
+  });
+
+  it('does not trust a Last-Modified date that cannot tell two writes in one second apart', async () => {
+    await writeFile(path.join(site, 'assets', 'fresh.bin'), '0123456789');
+    const server = await start();
+    const first = await raw(server, '/assets/fresh.bin');
+    const byTag = await raw(server, '/assets/fresh.bin', { headers: { range: 'bytes=2-5', 'if-range': String(first.headers['etag']) } });
+    expect(byTag.status).toBe(206);
+    const byDate = await raw(server, '/assets/fresh.bin', { headers: { range: 'bytes=2-5', 'if-range': String(first.headers['last-modified']) } });
+    expect(byDate.status).toBe(200);
+    expect(byDate.body).toBe('0123456789');
+  });
+
+  it('answers 200 when If-Range names a weak copy of the current ETag', async () => {
+    const server = await start();
+    const first = await raw(server, '/assets/data.bin');
+    const res = await raw(server, '/assets/data.bin', { headers: { range: 'bytes=2-5', 'if-range': `W/${String(first.headers['etag'])}` } });
+    expect(res.status).toBe(200);
+    expect(res.body).toBe('0123456789');
+  });
+
+  it('answers 200 rather than 416 when If-Range is stale and the range lies outside the file', async () => {
+    const server = await start();
+    const res = await raw(server, '/assets/data.bin', { headers: { range: 'bytes=500-600', 'if-range': '"stale-tag"' } });
+    expect(res.status).toBe(200);
+    expect(res.body).toBe('0123456789');
+  });
+
+  it('ignores If-Range when there is no Range header', async () => {
+    const server = await start();
+    const res = await raw(server, '/assets/data.bin', { headers: { 'if-range': '"stale-tag"' } });
+    expect(res.status).toBe(200);
+    expect(res.body).toBe('0123456789');
+  });
+});
+
+describe('files replaced while they are served', () => {
+  const isBusy = (error: unknown) => ['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '');
+
+  async function waitUntil(done: () => Promise<boolean>): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (await done()) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error('the file stayed open after every client left');
+  }
+
+  interface Whole {
+    status: number;
+    length: string | undefined;
+    body: Buffer;
+    aborted: boolean;
+  }
+
+  function fetchWhole(server: RunningServer, target: string): Promise<Whole> {
+    return new Promise((resolve, reject) => {
+      const req = request({ host: server.host, port: server.port, path: target, agent: false }, (res) => {
+        const chunks: Buffer[] = [];
+        let aborted = false;
+        res.on('aborted', () => (aborted = true));
+        res.on('error', () => (aborted = true));
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('close', () => resolve({ status: res.statusCode ?? 0, length: res.headers['content-length'], body: Buffer.concat(chunks), aborted: aborted || !res.complete }));
+      });
+      req.setTimeout(15_000, () => req.destroy(new Error('request timed out')));
+      req.on('error', reject);
+      req.end();
+    });
+  }
+
+  it('sends one complete version of the file to every concurrent request during atomic swaps', async (ctx) => {
+    const dir = path.join(outer, 'swap');
+    await mkdir(dir, { recursive: true });
+    const versions = [Buffer.alloc(1_500_000, 'a'), Buffer.alloc(400_000, 'b'), Buffer.alloc(2_200_000, 'c'), Buffer.alloc(100_000, 'd')];
+    const target = path.join(dir, 'asset.bin');
+    await writeFile(target, versions[0]!);
+    const server = await startStaticServer({ root: dir });
+    running.push(server);
+
+    let swapping = true;
+    let swaps = 0;
+    const writer = (async () => {
+      while (swapping) {
+        const next = versions[swaps % versions.length]!;
+        const temp = path.join(dir, `.asset.${swaps}.tmp`);
+        await writeFile(temp, next);
+        try {
+          await rename(temp, target);
+          swaps += 1;
+        } catch (error) {
+          // Windows refuses to replace a file that a reader holds open; try again.
+          await rm(temp, { force: true });
+          if (!isBusy(error)) throw error;
+        }
+      }
+    })();
+
+    const results: Whole[] = [];
+    const failures: string[] = [];
+    for (let round = 0; round < 12; round += 1) {
+      const batch = await Promise.allSettled(Array.from({ length: 25 }, () => fetchWhole(server, '/asset.bin')));
+      for (const outcome of batch) {
+        if (outcome.status === 'fulfilled') results.push(outcome.value);
+        else failures.push(String(outcome.reason));
+      }
+    }
+    swapping = false;
+    await writer;
+
+    expect(failures).toEqual([]);
+    if (swaps < 10) return ctx.skip();
+    for (const res of results) {
+      expect(res.status).toBe(200);
+      expect(res.aborted).toBe(false);
+      expect(res.body.length).toBe(Number(res.length));
+      const match = versions.find((version) => version.length === res.body.length);
+      expect(match, `unexpected length ${res.body.length}`).toBeDefined();
+      expect(res.body.equals(match!)).toBe(true);
+    }
+  }, 60_000);
+
+  it('serves the file it opened when the path is swapped before the body is read', async (ctx) => {
+    const dir = path.join(outer, 'swap-once');
+    await mkdir(dir, { recursive: true });
+    const first = Buffer.alloc(3_000_000, 'x');
+    const second = Buffer.alloc(10, 'y');
+    const target = path.join(dir, 'big.bin');
+    await writeFile(target, first);
+    const server = await startStaticServer({ root: dir });
+    running.push(server);
+
+    let swapped = true;
+    const res = await new Promise<Whole>((resolve, reject) => {
+      const req = request({ host: server.host, port: server.port, path: '/big.bin', agent: false }, (incoming) => {
+        // Headers are in: swap the file while the body is still being sent.
+        incoming.pause();
+        void (async () => {
+          await writeFile(path.join(dir, 'next.tmp'), second);
+          try {
+            await rename(path.join(dir, 'next.tmp'), target);
+          } catch (error) {
+            if (!isBusy(error)) throw error;
+            swapped = false;
+          }
+          const chunks: Buffer[] = [];
+          incoming.on('data', (chunk: Buffer) => chunks.push(chunk));
+          incoming.on('close', () => resolve({ status: incoming.statusCode ?? 0, length: incoming.headers['content-length'], body: Buffer.concat(chunks), aborted: !incoming.complete }));
+          incoming.resume();
+        })().catch(reject);
+      });
+      req.setTimeout(15_000, () => req.destroy(new Error('request timed out')));
+      req.on('error', reject);
+      req.end();
+    });
+    expect(res.aborted).toBe(false);
+    expect(res.body.length).toBe(Number(res.length));
+    expect(res.body.equals(first)).toBe(true);
+    if (!swapped) ctx.skip();
+  }, 30_000);
+
+  it('releases the file when the client goes away mid-body', async () => {
+    const dir = path.join(outer, 'abandon');
+    await mkdir(dir, { recursive: true });
+    const target = path.join(dir, 'big.bin');
+    await writeFile(target, Buffer.alloc(8_000_000, 'z'));
+    const server = await startStaticServer({ root: dir });
+    running.push(server);
+    for (let i = 0; i < 20; i += 1) {
+      await new Promise<void>((resolve) => {
+        const req = request({ host: server.host, port: server.port, path: '/big.bin', agent: false }, (res) => {
+          res.once('data', () => req.destroy());
+        });
+        req.on('error', () => undefined);
+        req.on('close', () => resolve());
+        req.end();
+      });
+    }
+    // A file that is still held open cannot be deleted on Windows, and leaks a descriptor elsewhere.
+    await waitUntil(async () => {
+      try {
+        await rm(target);
+        return true;
+      } catch (error) {
+        if (isBusy(error)) return false;
+        throw error;
+      }
+    });
+  }, 30_000);
 });

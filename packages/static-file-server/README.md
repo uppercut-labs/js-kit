@@ -72,7 +72,7 @@ npx static-file-server ./dist --port 8080 --spa
 | `index` | `index.html` | Index file name |
 | `spaFallback` | `false` | Send the index file for unknown paths without an extension. `{ exclude: ['/api'] }` keeps prefixes out |
 | `cleanUrls` | `false` | Try `<path>.html` and `<path>/index.html`. When a folder and a `<path>.html` page share a name, the page is served (as in a static export) |
-| `ranges` | `true` | Answer `Range` requests with 206 and 416 |
+| `ranges` | `true` | Answer `Range` requests with 206 and 416. A request whose `If-Range` no longer matches the file's `ETag` (or exact `Last-Modified` date) gets the whole file with 200 |
 | `cacheControl` | `no-cache` | A string, or a function of the URL path |
 | `headers` | none | Extra response headers, or a function of the file path |
 | `mime` | none | Extra content types by extension |
@@ -93,6 +93,18 @@ Command line flags: `--port`, `--host`, `--spa`, `--clean-urls`, `--no-ranges`, 
 ## Errors
 
 `startStaticServer` rejects if the port cannot be bound. Requests never throw: bad paths get 400, paths outside the root get 403, and read failures get 500.
+
+## Files that change while they are served
+
+Each response is built from one open file handle: the size, `ETag`, `Last-Modified` and body all come from the same version of the file. Replacing a file with a rename (write a temporary file, then rename it over the target) is safe: requests already in flight finish with the old version and later requests get the new one. The `ETag` is strong and changes whenever the file's size, modification time (nanosecond resolution where the filesystem has it) or inode changes.
+
+## Changelog
+
+### 1.0.1
+
+- `If-Range` is honoured (RFC 9110 section 13.1.5). A `Range` request whose `If-Range` validator is stale, weak or unparsable now gets the whole file with 200 instead of a 206 slice of a different version. A date validator only counts when it equals `Last-Modified` exactly and the file was last changed at least a second earlier.
+- Responses carry a strong `ETag`.
+- The file is opened once and its size and body come from that same handle, so a file replaced by an atomic rename during a request can no longer produce a `Content-Length` from one version and bytes from another (truncated or over-long bodies, hung connections). The handle is closed when the client disconnects, and a file that disappears between lookup and open is a 404 rather than a 500.
 
 ## License
 
