@@ -49,7 +49,7 @@ p{margin:0 0 8px}
 a{color:var(--accent);text-underline-offset:2px}
 .lead{color:var(--muted);max-width:70ch}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0}
-.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 footer{color:var(--muted);margin-top:32px;font-size:.95rem}
 [hidden]{display:none!important}

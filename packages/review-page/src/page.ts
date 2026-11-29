@@ -40,7 +40,8 @@ audio{display:block;width:100%}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 .downloads{list-style:none;padding:0;margin:0}
-.downloads li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px}
+.downloads li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.downloads a{display:inline-flex;align-items:center;min-height:44px}
 .size,.host{color:var(--muted);font-size:.92rem}
 .review-controls{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
 .verdict .options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
