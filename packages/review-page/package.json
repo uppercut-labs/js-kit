@@ -1,0 +1,57 @@
+{
+  "name": "@uppercut-labs/review-page",
+  "version": "1.0.0",
+  "description": "Phone-friendly review pages from a JSON manifest: videos, images, audio, links and files with approve or needs-changes verdicts, notes and questions, saved to JSON files by a small loopback server.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "review-page": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "dependencies": {
+    "@uppercut-labs/read-body-with-size-limit": "^1.0.0",
+    "@uppercut-labs/security-headers": "^1.0.0",
+    "@uppercut-labs/static-file-server": "^1.0.1"
+  },
+  "keywords": [
+    "review",
+    "approval",
+    "feedback",
+    "static",
+    "video",
+    "manifest"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/review-page"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/review-page#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
