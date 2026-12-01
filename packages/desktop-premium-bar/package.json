@@ -1,6 +1,6 @@
 {
   "name": "@uppercut-labs/desktop-premium-bar",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Judge @uppercut-labs/electron-qa-measurements results against a premium bar for desktop apps (typing p95 and max, palette open time, focus and recovery checks), plus the shared Linux, macOS and Windows packaging templates.",
   "license": "MIT",
   "author": "Uppercut Labs <packages@uppercut-labs.com>",
