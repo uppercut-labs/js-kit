@@ -1,0 +1,57 @@
+{
+  "name": "@uppercut-labs/desktop-premium-bar",
+  "version": "1.0.0",
+  "description": "Judge @uppercut-labs/electron-qa-measurements results against a premium bar for desktop apps (typing p95 and max, palette open time, focus and recovery checks), plus the shared Linux, macOS and Windows packaging templates.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "premium-gate": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "electron",
+    "desktop",
+    "qa",
+    "premium-bar",
+    "latency",
+    "packaging"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/desktop-premium-bar"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/desktop-premium-bar#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@uppercut-labs/desktop-installed-check": "^1.0.0",
+    "@uppercut-labs/electron-qa-measurements": "^1.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
