@@ -5,8 +5,8 @@ export type { BuildIndexOptions, BuildPageOptions, BuildResult } from './build.j
 export { escapeHtml, formatSize } from './html.js';
 export { renderIndex, sortIndex, validateIndex } from './index-page.js';
 export type { IndexEntry, IndexResult, RenderIndexOptions } from './index-page.js';
-export { ITEM_KINDS, ManifestError, QUESTION_TYPES, VERDICTS, isRelativePath, isWebUrl, parseManifest, validateManifest } from './manifest.js';
-export type { Download, Item, ItemKind, Manifest, ManifestResult, Question, QuestionOption, QuestionType, Section, Verdict } from './manifest.js';
+export { ITEM_KINDS, ManifestError, QUESTION_MEDIA_KINDS, QUESTION_TYPES, VERDICTS, isRelativePath, isWebUrl, parseManifest, validateManifest } from './manifest.js';
+export type { Download, Item, ItemKind, Manifest, ManifestResult, Question, QuestionMedia, QuestionMediaKind, QuestionOption, QuestionType, Section, Verdict } from './manifest.js';
 export { renderPage } from './page.js';
 export type { RenderPageOptions } from './page.js';
 export { MANIFEST_FILE, MAX_BODY_BYTES, createReviewApi, startReviewServer } from './server.js';

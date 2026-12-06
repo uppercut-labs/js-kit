@@ -1,5 +1,5 @@
 import { BASE_CSS, encodePath, escapeHtml as e, formatSize, htmlDocument } from './html.js';
-import type { Item, Manifest, Question, Section } from './manifest.js';
+import type { Item, Manifest, Question, QuestionMedia, Section } from './manifest.js';
 import { parseManifest } from './manifest.js';
 
 export interface RenderPageOptions {
@@ -30,8 +30,15 @@ button:disabled{cursor:default;opacity:.6}
 .item h3{margin-bottom:4px}
 .status{color:var(--muted);margin:0 0 12px}
 .media{margin:12px 0}
-video,.media img{display:block;width:100%;max-height:80vh;object-fit:contain;border-radius:8px;background:#000}
-.media img{background:var(--surface-2)}
+video,.media img,.question-media img{display:block;width:100%;max-height:80vh;object-fit:contain;border-radius:8px;background:#000}
+.media img,.question-media img{background:var(--surface-2)}
+.question.wide{grid-column:1/-1}
+.question-info{margin:0 0 14px}
+.question-info>.section:first-child h4{margin-top:0}
+.question-media{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin:12px 0 0}
+.question-media figure{margin:0;min-width:0}
+.question-media figcaption{color:var(--muted);font-size:.92rem;margin-top:6px}
+@media (min-width:720px){.question-media.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 audio{display:block;width:100%}
 .facts{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 .facts li{background:var(--surface-2);border-radius:999px;padding:2px 12px;font-size:.92rem}
@@ -219,14 +226,48 @@ function sizeOf(path: string, given: number | string | undefined, options: Rende
   return size === undefined ? '' : ` <span class="size">${e(formatSize(size))}</span>`;
 }
 
+function videoTag(src: string, poster: string | undefined): string {
+  const url = encodePath(src);
+  const posterAttr = poster ? ` poster="${e(encodePath(poster))}"` : '';
+  return `<video controls playsinline preload="metadata"${posterAttr} src="${e(url)}"><a href="${e(url)}">Download the video</a></video>`;
+}
+
+function imageTag(src: string, alt: string): string {
+  const url = encodePath(src);
+  return `<a href="${e(url)}"><img src="${e(url)}" alt="${e(alt)}" loading="lazy"></a>`;
+}
+
+function renderQuestionMedia(media: QuestionMedia, question: Question): string {
+  const body = media.kind === 'video' ? videoTag(media.src, media.poster) : imageTag(media.src, media.alt ?? media.caption ?? question.prompt);
+  const caption = media.caption ? `<figcaption>${e(media.caption)}</figcaption>` : '';
+  return `<figure>${body}${caption}</figure>`;
+}
+
+/** Sections and media shown between a question's prompt and its answer controls, or nothing. */
+function renderQuestionInfo(question: Question, index: number): string {
+  const parts = (question.sections ?? []).map((section, sectionIndex) => renderSection(section, `q${index}-${sectionIndex}`));
+  const media = question.media ?? [];
+  if (media.length > 0) {
+    parts.push(`<div class="question-media${media.length > 1 ? ' pairs' : ''}">
+${media.map((entry) => renderQuestionMedia(entry, question)).join('\n')}
+</div>`);
+  }
+  return parts.length === 0 ? '' : `<div class="question-info">
+${parts.join('\n')}
+</div>
+`;
+}
+
 function renderQuestion(question: Question, index: number): string {
   const domId = `q${index}`;
   const id = e(question.id);
+  const info = renderQuestionInfo(question, index);
+  const className = `card question${question.media && question.media.length > 0 ? ' wide' : ''}`;
   if (question.type === 'text') {
     const value = typeof question.default === 'string' ? question.default : '';
-    return `<div class="card question" data-question="${id}" data-type="text">
+    return `<div class="${className}" data-question="${id}" data-type="text">
 <label class="prompt" for="${domId}">${e(question.prompt)}</label>
-<textarea id="${domId}" name="${domId}" rows="3">${e(value)}</textarea>
+${info}<textarea id="${domId}" name="${domId}" rows="3">${e(value)}</textarea>
 </div>`;
   }
   const picked = new Set(question.default === undefined ? [] : Array.isArray(question.default) ? question.default : [question.default]);
@@ -237,18 +278,19 @@ function renderQuestion(question: Question, index: number): string {
       return `<label><input type="${inputType}" name="${domId}" id="${domId}-${optionIndex}" value="${e(option.value)}"${picked.has(option.value) ? ' checked' : ''}><span>${e(option.label)}${detail}</span></label>`;
     })
     .join('\n');
-  return `<fieldset class="card question" data-question="${id}" data-type="${question.type}">
+  return `<fieldset class="${className}" data-question="${id}" data-type="${question.type}">
 <legend>${e(question.prompt)}</legend>
-<div class="choices">
+${info}<div class="choices">
 ${options}
 </div>
 </fieldset>`;
 }
 
-function renderSection(section: Section, itemIndex: number, sectionIndex: number): string {
+/** One section; `key` makes the id of its copyable text unique on the page. */
+function renderSection(section: Section, key: string): string {
   const parts = [`<h4>${e(section.heading)}</h4>`];
   if (section.text !== undefined) {
-    const textId = `copy-${itemIndex}-${sectionIndex}`;
+    const textId = `copy-${key}`;
     parts.push(`<p class="section-text" id="${textId}">${e(section.text)}</p>`);
     if (section.copy) parts.push(`<button type="button" data-copy="${textId}" aria-label="Copy ${e(section.heading)}">Copy</button>`);
   }
@@ -265,12 +307,10 @@ function renderSection(section: Section, itemIndex: number, sectionIndex: number
 function renderMedia(item: Item, options: RenderPageOptions): string {
   const src = item.src === undefined ? '' : encodePath(item.src);
   switch (item.kind) {
-    case 'video': {
-      const poster = item.poster ? ` poster="${e(encodePath(item.poster))}"` : '';
-      return `<div class="media"><video controls playsinline preload="metadata"${poster} src="${e(src)}"><a href="${e(src)}">Download the video</a></video></div>`;
-    }
+    case 'video':
+      return `<div class="media">${videoTag(item.src!, item.poster)}</div>`;
     case 'image':
-      return `<div class="media"><a href="${e(src)}"><img src="${e(src)}" alt="${e(item.alt ?? item.title)}" loading="lazy"></a></div>`;
+      return `<div class="media">${imageTag(item.src!, item.alt ?? item.title)}</div>`;
     case 'audio':
       return `<div class="media"><audio controls preload="metadata" src="${e(src)}"><a href="${e(src)}">Download the audio</a></audio></div>`;
     case 'link': {
@@ -287,7 +327,7 @@ function renderMedia(item: Item, options: RenderPageOptions): string {
 function renderItem(item: Item, index: number, options: RenderPageOptions): string {
   const parts = [`<h3 id="item-${index}-title">${e(item.title)}</h3>`, paragraph(item.status, 'status'), renderMedia(item, options)];
   if (item.facts && item.facts.length > 0) parts.push(`<ul class="facts" aria-label="Facts">${item.facts.map((fact) => `<li>${e(fact)}</li>`).join('')}</ul>`);
-  (item.sections ?? []).forEach((section, sectionIndex) => parts.push(renderSection(section, index, sectionIndex)));
+  (item.sections ?? []).forEach((section, sectionIndex) => parts.push(renderSection(section, `${index}-${sectionIndex}`)));
   if (item.downloads && item.downloads.length > 0) {
     const entries = item.downloads.map((download) => `<li><a href="${e(encodePath(download.src))}" download>${e(download.label)}</a>${sizeOf(download.src, download.size, options)}</li>`);
     parts.push(`<h4>Downloads</h4><ul class="downloads">${entries.join('')}</ul>`);

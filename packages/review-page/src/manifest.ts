@@ -1,10 +1,13 @@
 /** The kinds of item a review page can show. */
 export type ItemKind = 'video' | 'image' | 'audio' | 'link' | 'file';
 export type QuestionType = 'choice' | 'multi' | 'text';
+/** The kinds of media a question can show between its prompt and its answer controls. */
+export type QuestionMediaKind = 'video' | 'image';
 export type Verdict = 'approved' | 'changes';
 
 export const ITEM_KINDS: readonly ItemKind[] = ['video', 'image', 'audio', 'link', 'file'];
 export const QUESTION_TYPES: readonly QuestionType[] = ['choice', 'multi', 'text'];
+export const QUESTION_MEDIA_KINDS: readonly QuestionMediaKind[] = ['video', 'image'];
 export const VERDICTS: readonly Verdict[] = ['approved', 'changes'];
 
 export interface QuestionOption {
@@ -12,6 +15,19 @@ export interface QuestionOption {
   label: string;
   /** A second line under the label. */
   detail?: string;
+}
+
+/** A video or image shown inside a question. */
+export interface QuestionMedia {
+  kind: QuestionMediaKind;
+  /** Path relative to the page folder. */
+  src: string;
+  /** Poster image for a video, relative to the page folder. */
+  poster?: string;
+  /** Alternative text for an image. Defaults to the caption, then the question prompt. */
+  alt?: string;
+  /** A line shown under the media. */
+  caption?: string;
 }
 
 export interface Question {
@@ -22,6 +38,10 @@ export interface Question {
   options?: QuestionOption[];
   /** A value for `choice` and `text`, a list of values for `multi`. */
   default?: string | string[];
+  /** Information shown between the prompt and the answer controls, in the same shape items use. */
+  sections?: Section[];
+  /** Videos and images shown between the prompt and the answer controls, after any sections. */
+  media?: QuestionMedia[];
 }
 
 export interface Download {
@@ -179,9 +199,14 @@ class Checker {
 
 function checkQuestion(check: Checker, where: string, value: unknown, seen: Set<string>): void {
   if (!isObject(value)) return check.add(where, 'must be an object');
-  check.keys(where, value, ['id', 'prompt', 'type', 'options', 'default']);
+  check.keys(where, value, ['id', 'prompt', 'type', 'options', 'default', 'sections', 'media']);
   check.id(`${where}.id`, value.id, ENTRY_ID, seen);
   check.text(`${where}.prompt`, value.prompt, true);
+  checkSections(check, `${where}.sections`, value.sections);
+  if (value.media !== undefined) {
+    if (!Array.isArray(value.media)) check.add(`${where}.media`, 'must be a list');
+    else value.media.forEach((media, index) => checkQuestionMedia(check, `${where}.media[${index}]`, media));
+  }
   const type = value.type;
   if (typeof type !== 'string' || !(QUESTION_TYPES as readonly string[]).includes(type)) {
     check.add(`${where}.type`, `must be one of ${QUESTION_TYPES.join(', ')}`);
@@ -238,6 +263,27 @@ function checkSection(check: Checker, where: string, value: unknown): void {
   if (value.text === undefined && value.list === undefined && value.table === undefined) check.add(where, 'needs text, list or table');
 }
 
+function checkSections(check: Checker, where: string, value: unknown): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) return check.add(where, 'must be a list');
+  value.forEach((section, index) => checkSection(check, `${where}[${index}]`, section));
+}
+
+function checkQuestionMedia(check: Checker, where: string, value: unknown): void {
+  if (!isObject(value)) return check.add(where, 'must be an object');
+  check.keys(where, value, ['kind', 'src', 'poster', 'alt', 'caption']);
+  const kind = value.kind;
+  if (typeof kind !== 'string' || !(QUESTION_MEDIA_KINDS as readonly string[]).includes(kind)) {
+    check.add(`${where}.kind`, `must be one of ${QUESTION_MEDIA_KINDS.join(', ')}`);
+  }
+  check.path(`${where}.src`, value.src, true);
+  if (value.poster !== undefined && kind !== 'video') check.add(`${where}.poster`, 'only videos take a poster');
+  check.path(`${where}.poster`, value.poster, false);
+  if (value.alt !== undefined && kind !== 'image') check.add(`${where}.alt`, 'only images take alt text');
+  check.text(`${where}.alt`, value.alt, false);
+  check.text(`${where}.caption`, value.caption, false);
+}
+
 function checkItem(check: Checker, where: string, value: unknown, seen: Set<string>): void {
   if (!isObject(value)) return check.add(where, 'must be an object');
   check.keys(where, value, ['id', 'kind', 'title', 'src', 'poster', 'alt', 'href', 'size', 'status', 'facts', 'downloads', 'sections']);
@@ -273,10 +319,7 @@ function checkItem(check: Checker, where: string, value: unknown, seen: Set<stri
         check.size(`${at}.size`, download.size);
       });
   }
-  if (value.sections !== undefined) {
-    if (!Array.isArray(value.sections)) check.add(`${where}.sections`, 'must be a list');
-    else value.sections.forEach((section, index) => checkSection(check, `${where}.sections[${index}]`, section));
-  }
+  checkSections(check, `${where}.sections`, value.sections);
 }
 
 /** Checks a parsed manifest. Every problem is reported with the path of the field it concerns. */
