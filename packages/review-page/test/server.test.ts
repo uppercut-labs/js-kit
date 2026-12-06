@@ -38,6 +38,7 @@ beforeEach(async () => {
   dirs.push(dir);
   await mkdir(path.join(dir, 'media'));
   await writeFile(path.join(dir, 'media', 'clip.mp4'), '0123456789abcdef');
+  await writeFile(path.join(dir, 'media', 'question-cut.mp4'), 'question video bytes');
   await buildPage({ manifest: sampleManifest(), out: dir });
   server = await startReviewServer({ dir, basePath: '/sample-page' });
 });
@@ -66,6 +67,17 @@ describe('static serving', () => {
     expect(part.body).toBe('2345');
     expect(part.headers['content-range']).toBe('bytes 2-5/16');
     expect(part.headers['content-type']).toBe('video/mp4');
+  });
+
+  it('serves a question video with range requests so it seeks', async () => {
+    const page = await send(server, '/sample-page/');
+    expect(page.body).toContain('src="media/question-cut.mp4"');
+    const part = await send(server, '/sample-page/media/question-cut.mp4', { headers: { range: 'bytes=9-13' } });
+    expect(part.status).toBe(206);
+    expect(part.body).toBe('video');
+    expect(part.headers['content-range']).toBe('bytes 9-13/20');
+    expect(part.headers['content-type']).toBe('video/mp4');
+    expect(part.headers['accept-ranges']).toBe('bytes');
   });
 
   it('accepts only GET and HEAD outside the API', async () => {
@@ -243,6 +255,13 @@ describe('buildPage', () => {
     const result = await buildPage({ manifest: sampleManifest(), out });
     expect(result.file).toBe(path.join(out, 'index.html'));
     expect(result.warnings).toEqual(expect.arrayContaining([expect.stringContaining('media/clip.mp4')]));
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('media/question-cut.mp4'),
+        expect.stringContaining('media/question-cut.jpg'),
+        expect.stringContaining('media/calendar.png'),
+      ]),
+    );
     expect(result.warnings.some((warning) => warning.includes('project.zip'))).toBe(false);
     expect(await readFile(result.file, 'utf8')).toContain('Download project.zip</a> <span class="size">2 KB</span>');
     expect(JSON.parse(await readFile(path.join(out, 'review.json'), 'utf8'))).toEqual(sampleManifest());

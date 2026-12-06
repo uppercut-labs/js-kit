@@ -1,7 +1,7 @@
 {
   "name": "@uppercut-labs/review-page",
-  "version": "1.0.0",
-  "description": "Phone-friendly review pages from a JSON manifest: videos, images, audio, links and files with approve or needs-changes verdicts, notes and questions, saved to JSON files by a small loopback server.",
+  "version": "1.1.0",
+  "description": "Phone-friendly review pages from a JSON manifest: videos, images, audio, links and files with approve or needs-changes verdicts, notes and questions that carry their own information, videos and images, saved to JSON files by a small loopback server.",
   "license": "MIT",
   "author": "Uppercut Labs <packages@uppercut-labs.com>",
   "type": "module",
