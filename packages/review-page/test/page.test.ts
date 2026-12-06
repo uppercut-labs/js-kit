@@ -80,6 +80,42 @@ describe('validateManifest', () => {
     ]);
   });
 
+  it('checks question sections and media like item sections and paths', () => {
+    const problems = problemsOf({
+      id: 'p',
+      title: 'T',
+      questions: [
+        {
+          id: 'a',
+          prompt: 'A',
+          type: 'text',
+          sections: [{ heading: 'Info' }],
+          media: [
+            { kind: 'video', src: '../outside.mp4' },
+            { kind: 'image', src: 'shot.png', poster: 'p.jpg', width: 3 },
+            { kind: 'video', src: 'cut.mp4', alt: 'A cut' },
+            { kind: 'audio', src: 'song.mp3' },
+            { kind: 'image' },
+          ],
+          extra: true,
+        },
+        { id: 'b', prompt: 'B', type: 'text', sections: 'notes', media: { kind: 'image', src: 'x.png' } },
+      ],
+    });
+    expect(problems).toEqual([
+      'questions[0].extra: unknown field',
+      'questions[0].sections[0]: needs text, list or table',
+      'questions[0].media[0].src: must be a path inside the page folder, such as "media/clip.mp4"',
+      'questions[0].media[1].width: unknown field',
+      'questions[0].media[1].poster: only videos take a poster',
+      'questions[0].media[2].alt: only images take alt text',
+      'questions[0].media[3].kind: must be one of video, image',
+      'questions[0].media[4].src: required',
+      'questions[1].sections: must be a list',
+      'questions[1].media: must be a list',
+    ]);
+  });
+
   it('parseManifest throws a ManifestError listing the problems', () => {
     expect(() => parseManifest({ id: 'p' })).toThrow(ManifestError);
     try {
@@ -139,6 +175,55 @@ describe('renderPage', () => {
     expect(html).toContain('value="changes"');
     expect(html).toContain('id="send"');
     expect(html).not.toContain('There is nothing to review');
+  });
+
+  it('shows a question\'s sections and media between its prompt and its options', () => {
+    const html = renderPage(sampleManifest());
+    const start = html.lastIndexOf('<fieldset', html.indexOf('data-question="when"'));
+    const question = html.slice(start, html.indexOf('</fieldset>', start));
+    expect(question).toContain('class="card question wide"');
+    const legend = question.indexOf('<legend>When?</legend>');
+    const info = question.indexOf('<div class="question-info">');
+    const choices = question.indexOf('<div class="choices">');
+    expect(legend).toBeGreaterThan(-1);
+    expect(info).toBeGreaterThan(legend);
+    expect(choices).toBeGreaterThan(info);
+    expect(question).toContain('<h4>Schedule</h4>');
+    expect(question).toContain('<li>Monday is the launch post</li>');
+    expect(question).toContain('<div class="question-media pairs">');
+    expect(question).toContain(
+      '<figure><video controls playsinline preload="metadata" poster="media/question-cut.jpg" src="media/question-cut.mp4"><a href="media/question-cut.mp4">Download the video</a></video><figcaption>The Monday cut</figcaption></figure>',
+    );
+    expect(question).toContain('<img src="media/calendar.png" alt="The posting calendar" loading="lazy">');
+    expect(question).toContain('<figcaption>The posting calendar</figcaption>');
+    expect(html).toMatch(/@media \(min-width:720px\)\{\.question-media\.pairs\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+  });
+
+  it('gives a lone question image the prompt as alt text and keeps it one per row', () => {
+    const html = renderPage({
+      id: 'p',
+      title: 'T',
+      questions: [
+        {
+          id: 'look',
+          prompt: 'Does the title card read well?',
+          type: 'text',
+          sections: [{ heading: 'Copy', text: 'Launch day', copy: true }],
+          media: [{ kind: 'image', src: 'card.png' }],
+        },
+        { id: 'plain', prompt: 'Plain', type: 'choice', options: [{ value: 'yes', label: 'Ship it' }, { value: 'later', label: 'Hold for a week' }] },
+      ],
+      items: [{ id: 'i', kind: 'video', title: 'Clip', src: 'clip.mp4', sections: [{ heading: 'Copy', text: 'Item text', copy: true }] }],
+    });
+    expect(html).toContain('<img src="card.png" alt="Does the title card read well?" loading="lazy">');
+    expect(html).toContain('<div class="question-media">');
+    expect(html).not.toContain('question-media pairs');
+    expect(html).toMatch(/<label class="prompt" for="q0">Does the title card read well\?<\/label>\n<div class="question-info">[\s\S]*<\/div>\n<textarea id="q0"/);
+    expect(html).toContain('<fieldset class="card question" data-question="plain"');
+    expect(html).not.toMatch(/data-question="plain"[^>]*>\n<legend>Plain<\/legend>\n<div class="question-info">/);
+    expect(html).toContain('id="copy-q0-0"');
+    expect(html).toContain('data-copy="copy-q0-0"');
+    expect(html).toContain('id="copy-0-0"');
   });
 
   it('says there is nothing to review for an empty manifest', () => {

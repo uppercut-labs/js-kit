@@ -16,7 +16,18 @@ export function sampleManifest(): Manifest {
         ],
         default: ['c1'],
       },
-      { id: 'when', prompt: 'When?', type: 'choice', options: [{ value: 'mon', label: 'Monday' }, { value: 'tue', label: 'Tuesday' }], default: 'mon' },
+      {
+        id: 'when',
+        prompt: 'When?',
+        type: 'choice',
+        options: [{ value: 'mon', label: 'Monday' }, { value: 'tue', label: 'Tuesday' }],
+        default: 'mon',
+        sections: [{ heading: 'Schedule', list: ['Monday is the launch post', 'Tuesday follows the newsletter'] }],
+        media: [
+          { kind: 'video', src: 'media/question-cut.mp4', poster: 'media/question-cut.jpg', caption: 'The Monday cut' },
+          { kind: 'image', src: 'media/calendar.png', caption: 'The posting calendar' },
+        ],
+      },
       { id: 'notes', prompt: 'Anything else', type: 'text' },
     ],
     items: [

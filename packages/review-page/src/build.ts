@@ -33,6 +33,12 @@ async function readJsonFile(file: string): Promise<unknown> {
 
 function mediaPaths(manifest: Manifest): string[] {
   const paths: string[] = [];
+  for (const question of manifest.questions ?? []) {
+    for (const media of question.media ?? []) {
+      paths.push(media.src);
+      if (media.poster) paths.push(media.poster);
+    }
+  }
   for (const item of manifest.items ?? []) {
     if (item.src) paths.push(item.src);
     if (item.poster) paths.push(item.poster);

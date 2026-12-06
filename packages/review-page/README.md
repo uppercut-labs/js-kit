@@ -10,7 +10,7 @@ npm install @uppercut-labs/review-page
 
 ## Manifest
 
-Write `review.json` in the folder that holds the media. Paths in `src`, `poster` and `downloads` are relative to that folder.
+Write `review.json` in the folder that holds the media. Paths in `src`, `poster` and `downloads`, in items and in question media, are relative to that folder.
 
 ```json
 {
@@ -27,6 +27,21 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
         { "value": "demo", "label": "Demo cut" }
       ],
       "default": ["intro"]
+    },
+    {
+      "id": "opening",
+      "prompt": "Which opening goes in the launch post?",
+      "type": "choice",
+      "options": [
+        { "value": "long", "label": "Keep the long opening", "detail": "12 seconds before the title" },
+        { "value": "short", "label": "Use the short opening" },
+        { "value": "recut", "label": "Neither, recut it" }
+      ],
+      "sections": [{ "heading": "What changed", "table": [["Opening", "Length"], ["Long", "0:12"], ["Short", "0:04"]] }],
+      "media": [
+        { "kind": "video", "src": "openings/long.mp4", "poster": "openings/long.jpg", "caption": "The long opening" },
+        { "kind": "image", "src": "openings/short-title.png", "alt": "Title card at 0:04", "caption": "Where the short opening reaches the title" }
+      ]
     },
     { "id": "day", "prompt": "Which day?", "type": "choice", "options": [{ "value": "mon", "label": "Monday" }, { "value": "tue", "label": "Tuesday" }] },
     { "id": "notes", "prompt": "Anything else", "type": "text" }
@@ -59,6 +74,8 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
 | `id` | Lowercase letters, digits and hyphens. Usually the URL path the page is published under |
 | `title`, `summary`, `footer` | Page heading, the paragraph under it, and a closing line |
 | `questions[]` | Shown first. `type` is `choice` (one option), `multi` (any options) or `text`. `choice` and `multi` need `options` with `value` and `label` (and an optional `detail` line). `default` preselects a value (`choice`, `text`) or a list (`multi`) |
+| `questions[].sections[]` | Information shown between the prompt and the answer controls, in the same shape as `items[].sections[]` |
+| `questions[].media[]` | Videos and images shown between the prompt and the answer controls, after any sections: `kind` (`video` or `image`), `src`, and optional `poster` (videos), `alt` (images; the caption, then the prompt, is used when it is missing) and `caption`, shown under it. One per row on a phone, two per row from about 720 px wide. A question with media spans the full width of the page |
 | `items[]` | One card each. `kind` is `video`, `image`, `audio`, `link` or `file` |
 | `items[].src` | The media or file. Every kind except `link` needs it |
 | `items[].href` | For `link` items: an `http` or `https` URL, opened in a new tab |
@@ -69,7 +86,9 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
 | `items[].downloads[]` | Extra files: `label`, `src` and an optional `size` |
 | `items[].sections[]` | A `heading` with `text` (and `copy: true` for a Copy button), a `list`, or a `table` whose first row is the header |
 
-Unknown fields, duplicate ids, paths that leave the folder and links that are not `http` or `https` are errors. Each error names the field, for example `items[2].src: required`.
+Answer options are plain text, so a question can word its choices however it needs ("Keep the long opening", "Hold for a week"); Approve and Needs changes are only the item verdicts.
+
+Unknown fields, duplicate ids, paths that leave the folder and links that are not `http` or `https` are errors. Each error names the field, for example `items[2].src: required` or `questions[0].media[1].src: must be a path inside the page folder, such as "media/clip.mp4"`.
 
 ## Command line
 
@@ -81,8 +100,8 @@ npx review-page index pages.json --out ./index
 
 | Command | What it does |
 | --- | --- |
-| `build <manifest> --out <dir>` | Checks the manifest and writes `<dir>/index.html` and `<dir>/review.json`. Media that is not in `<dir>` yet is listed as a warning |
-| `serve <dir> [--base /<id>] [--port <n>] [--host <name>] [--allow-host <name>]...` | Serves the page, its media with range requests (so video seeks) and the API on `127.0.0.1`. `--allow-host` accepts requests for that `Host` name and can be repeated; loopback names are always accepted once any is given. Default port 8080 |
+| `build <manifest> --out <dir>` | Checks the manifest and writes `<dir>/index.html` and `<dir>/review.json`. Item and question media that is not in `<dir>` yet is listed as a warning |
+| `serve <dir> [--base /<id>] [--port <n>] [--host <name>] [--allow-host <name>]...` | Serves the page, its media (item and question media alike) with range requests (so video seeks) and the API on `127.0.0.1`. `--allow-host` accepts requests for that `Host` name and can be repeated; loopback names are always accepted once any is given. Default port 8080 |
 | `index <pages.json or folder> --out <dir> [--title <text>]` | Writes an index page. The input is a list of pages, `{ "title": "...", "pages": [...] }`, or a folder with one JSON file per page |
 
 ## Publishing
