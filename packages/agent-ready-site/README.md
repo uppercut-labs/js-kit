@@ -65,7 +65,7 @@ A site that renders its own pages (a template or React) can call `headTags` per 
 | `/llms.txt` | `# Name`, the first `summary` paragraph, your `guide` Markdown, then links to the full text and its parts |
 | `/llms-full.txt` and `/preload-for-agents/all.txt` | Every page as plain text, each starting with a banner of its URL, title and description |
 | `/preload-for-agents/NN-group.txt` | The same text in parts, one per URL group (`groupDepth` segments), split at page boundaries when a group is over `partBudget` characters |
-| `/preload-for-agents.html` | A script-free index page: summary, links to the parts and `data` files, every page with its Markdown copy, and the full text inline when it is at most `inlineBudget` characters |
+| `/preload-for-agents.html` | A script-free index page with no inline styles, so a strict CSP allows it: summary, links to the parts and `data` files, every page with its Markdown copy, and the full text inline when it is at most `inlineBudget` characters |
 | `/sitemap.md` | Every page in reading order with its Markdown copy |
 
 It returns `{ pages, parts, chars, files }`; `files` lists every route written so they can go in `sitemap.xml`. The preload folder is emptied before it is written. Options:

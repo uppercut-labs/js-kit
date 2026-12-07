@@ -115,4 +115,20 @@ Source files: not tracked yet
 
 [X Plus](https://example.test/x+/) and [status](https://example.test/x/#status)`);
   });
+
+  it('keeps <placeholder> text inside inline code in a table cell', () => {
+    const html = '<table><tr><th>Field</th><th>Format</th></tr><tr><td>key</td><td><code>aid1.&lt;id&gt;.&lt;secret&gt;</code></td></tr></table>';
+    expect(htmlToText(html, { origin: ORIGIN, page: '/' })).toBe('| Field | Format |\n| --- | --- |\n| key | `aid1.<id>.<secret>` |');
+  });
+
+  it('keeps <placeholder> text inside a row-heading table cell and a link label', () => {
+    const rows = '<table><tr><th scope="row">Token</th><td><code>a.&lt;x&gt;</code></td></tr></table>';
+    expect(htmlToText(rows, { origin: ORIGIN, page: '/' })).toBe('Token: `a.<x>`');
+    expect(htmlToText('<a href="/t"><code>&lt;id&gt;</code></a>', { origin: ORIGIN, page: '/' })).toBe('[`<id>`](https://example.test/t)');
+  });
+
+  it('escapes a pipe inside code in a table cell', () => {
+    const html = '<table><tr><th>A</th><th>B</th></tr><tr><td>x</td><td><code>a|b</code></td></tr></table>';
+    expect(htmlToText(html, { origin: ORIGIN, page: '/' })).toContain('| x | `a\\|b` |');
+  });
 });

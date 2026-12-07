@@ -65,7 +65,7 @@ function absoluteUrl(href: string, origin: string, page: string): string {
 
 // Rows that start with a row heading read as "Heading: cell · cell" lines; anything else becomes a
 // pipe table headed by its first row. Empty cells (a bar drawn with CSS) are left out of heading rows.
-function tableToText(html: string): string {
+function tableToText(html: string, release: (value: string) => string): string {
   const rows: string[][] = [];
   let hasRowHeadings = true;
   for (const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
@@ -73,7 +73,8 @@ function tableToText(html: string): string {
     const cellTags: string[] = [];
     for (const cell of (row[1] ?? '').matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
       cellTags.push((cell[1] ?? '').toLowerCase());
-      cells.push(oneLine(cell[2] ?? '').replace(/\|/g, '\\|'));
+      // Held code and links are restored after the tags are stripped, so `<id>` inside code survives.
+      cells.push(release(oneLine(cell[2] ?? '')).replace(/\|/g, '\\|'));
     }
     if (!cells.length) continue;
     if (cellTags.length < 2 || cellTags[0] !== 'th' || cellTags.slice(1).includes('th')) hasRowHeadings = false;
@@ -136,7 +137,7 @@ export function htmlToText(html: string, options: HtmlToTextOptions): string {
       return code ? holdBlock(`\`${code}\``) : '';
     })
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_: string, attrs: string, body: string): string => {
-      const linkText = oneLine(release(body));
+      const linkText = release(oneLine(body));
       const href = /\bhref="([^"]*)"/i.exec(attrs)?.[1];
       if (!linkText) return '';
       if (!href) return linkText;
@@ -147,7 +148,7 @@ export function htmlToText(html: string, options: HtmlToTextOptions): string {
       const bold = body.trim();
       return bold ? `**${bold}**` : '';
     })
-    .replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, (whole: string): string => holdBlock(tableToText(release(whole))))
+    .replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, (whole: string): string => holdBlock(tableToText(whole, release)))
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_: string, level: string, body: string): string => `\n\n${'#'.repeat(Number(level))} ${oneLine(body)}\n\n`)
     .replace(/<li\b[^>]*>/gi, '\n- ')
     .replace(/<summary\b[^>]*>([\s\S]*?)<\/summary>/gi, (_: string, body: string): string => `\n\n**${oneLine(body)}**\n\n`)
