@@ -1,6 +1,6 @@
 {
   "name": "@uppercut-labs/agent-ready-site",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Make a static site readable by agents: per-page head tags and JSON-LD, Markdown copies of every page, sitemap.xml and sitemap.md, llms.txt and llms-full.txt, robots.txt with a crawler allow policy and its check, and Link headers for _headers files.",
   "license": "MIT",
   "author": "Uppercut Labs <packages@uppercut-labs.com>",

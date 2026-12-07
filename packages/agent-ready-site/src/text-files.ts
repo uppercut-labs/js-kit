@@ -216,7 +216,7 @@ ${dataRows ? `<h2>Data</h2>\n<ul>\n${dataRows}\n</ul>\n` : ''}<h2>Pages</h2>
 <ul>
 ${pageRows}
 </ul>
-${isInline ? `<h2>Every page</h2>\n<pre style="white-space: pre-wrap">${escapeHtml(all)}</pre>` : ''}
+${isInline ? `<h2>Every page</h2>\n<pre>${escapeHtml(all)}</pre>` : ''}
 </main>
 </body>
 </html>

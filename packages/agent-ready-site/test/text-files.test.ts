@@ -99,6 +99,13 @@ describe('llms.txt and the preload page', () => {
     expect(html).toContain('a &lt;b&gt;');
   });
 
+  it('uses no inline style attribute or style element, so a strict style-src CSP allows it', () => {
+    const html = preloadPageHtml(options, pages, parts, all);
+    expect(html).toContain('<pre>');
+    expect(html).not.toMatch(/\sstyle\s*=/i);
+    expect(html).not.toMatch(/<style/i);
+  });
+
   it('links instead of inlining a site over the inline budget, and lists data files', () => {
     const html = preloadPageHtml({ ...options, inlineBudget: 10, data: [{ title: 'data.json', url: 'https://example.test/data.json?a=1&b=2', note: 'the numbers' }] }, pages, parts, all);
     expect(html).not.toContain('<pre');
