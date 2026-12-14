@@ -131,6 +131,8 @@ function showArchived(at) {
   archived = true;
   const banner = $('archived-banner');
   if (at) $('archived-at').textContent = ' on ' + when(at);
+  const last = $('archived-last');
+  if (last) last.textContent = sentAt ? ' The answers below are what you last sent on ' + when(sentAt) + '.' : ' No answers were sent.';
   banner.hidden = false;
   if (form) for (const field of form.querySelectorAll('input, textarea')) field.disabled = true;
   if (send) send.hidden = true;
@@ -160,7 +162,7 @@ async function load() {
 
 if (form) {
   form.addEventListener('input', () => {
-    if (sentAt && !dirty && !archived) { dirty = true; setStatus('Changes not sent yet. Last sent ' + when(sentAt) + '.'); }
+    if (sentAt && !dirty && !archived) { dirty = true; setStatus('Your edits are not sent yet. Last sent ' + when(sentAt) + '.'); }
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -172,7 +174,10 @@ if (form) {
       const response = await fetch('api/answers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(collect()) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        if (response.status === 409) showArchived(data.answers && data.answers.archivedAt);
+        if (response.status === 409) {
+          if (data.answers && data.answers.sentAt) sentAt = data.answers.sentAt;
+          showArchived(data.answers && data.answers.archivedAt);
+        }
         throw new Error(data.error || 'The server answered ' + response.status + '.');
       }
       sentAt = data.answers.sentAt;
@@ -332,12 +337,13 @@ function renderItem(item: Item, index: number, options: RenderPageOptions): stri
     const entries = item.downloads.map((download) => `<li><a href="${e(encodePath(download.src))}" download>${e(download.label)}</a>${sizeOf(download.src, download.size, options)}</li>`);
     parts.push(`<h4>Downloads</h4><ul class="downloads">${entries.join('')}</ul>`);
   }
+  // Approve / Needs changes are the owner's labeled answers. The note is the agent asking what to change.
   parts.push(`<div class="review-controls">
 <fieldset class="verdict"><legend>Verdict</legend><div class="options">
 <label><input type="radio" name="verdict-${index}" value="approved"><span>Approve</span></label>
 <label><input type="radio" name="verdict-${index}" value="changes"><span>Needs changes</span></label>
 </div></fieldset>
-<label class="note-label" for="note-${index}">Note</label>
+<label class="note-label" for="note-${index}">What would you like me to change?<span class="visually-hidden"> ${e(item.title)}</span></label>
 <textarea id="note-${index}" name="note-${index}" rows="3"></textarea>
 </div>`);
   return `<article class="card item" id="item-${e(item.id)}" data-item="${e(item.id)}" aria-labelledby="item-${index}-title">
@@ -369,7 +375,7 @@ ${items.map((item, index) => renderItem(item, index, options)).join('\n')}
 </section>`);
   }
   const content = empty
-    ? `<p class="card empty" id="empty">There is nothing to review on this page.</p>`
+    ? `<p class="card empty" id="empty">I don't have anything for you to review on this page.</p>`
     : `<form id="review" novalidate>
 ${sections.join('\n')}
 </form>`;
@@ -384,15 +390,15 @@ ${sections.join('\n')}
 <h1>${e(manifest.title)}</h1>
 ${paragraph(manifest.summary, 'lead')}
 </header>
-<div id="archived-banner" class="notice archived" role="status" hidden><strong>This page is archived.</strong> It no longer takes answers. What you see is what was last sent<span id="archived-at"></span>.</div>
+<div id="archived-banner" class="notice archived" role="status" hidden><strong>This page is archived<span id="archived-at"></span>.</strong> I won't take more answers.<span id="archived-last"></span></div>
 <div id="load-error" class="notice error" role="alert" hidden></div>
 <noscript><p class="notice">Sending answers needs JavaScript.</p></noscript>
 ${content}
 <section id="archive" aria-labelledby="archive-heading">
 <h2 id="archive-heading">Archive</h2>
-<p>Archive this page when the review is finished. It then stops taking answers.</p>
+<p>Archive this page when you're finished reviewing. After you archive it, I won't take more answers.</p>
 <button type="button" id="archive-start">Archive page</button>
-<div id="archive-confirm" hidden><p>Archive this page now? Nothing can be sent after this.</p><div class="archive-actions"><button type="button" class="danger" id="archive-yes">Archive</button><button type="button" id="archive-no">Keep open</button></div></div>
+<div id="archive-confirm" hidden><p>Archive this page now? After you archive it, I won't take more answers.</p><div class="archive-actions"><button type="button" class="danger" id="archive-yes">Archive</button><button type="button" id="archive-no">Keep open</button></div></div>
 <p id="archive-status" role="status"></p>
 </section>
 ${manifest.footer ? `<footer><p>${e(manifest.footer)}</p></footer>` : ''}

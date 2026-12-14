@@ -16,11 +16,11 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
 {
   "id": "launch-clips",
   "title": "Launch clips",
-  "summary": "Three cuts for the launch post. Pick the ones that go up.",
+  "summary": "I've prepared these launch cuts. If you approve a cut, I'll publish it.",
   "questions": [
     {
       "id": "post",
-      "prompt": "Which clips go up?",
+      "prompt": "Which of these cuts should I publish?",
       "type": "multi",
       "options": [
         { "value": "intro", "label": "Intro cut", "detail": "0:45" },
@@ -30,7 +30,7 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
     },
     {
       "id": "opening",
-      "prompt": "Which opening goes in the launch post?",
+      "prompt": "Which opening should I use in the launch post?",
       "type": "choice",
       "options": [
         { "value": "long", "label": "Keep the long opening", "detail": "12 seconds before the title" },
@@ -43,8 +43,8 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
         { "kind": "image", "src": "openings/short-title.png", "alt": "Title card at 0:04", "caption": "Where the short opening reaches the title" }
       ]
     },
-    { "id": "day", "prompt": "Which day?", "type": "choice", "options": [{ "value": "mon", "label": "Monday" }, { "value": "tue", "label": "Tuesday" }] },
-    { "id": "notes", "prompt": "Anything else", "type": "text" }
+    { "id": "day", "prompt": "Which day should I publish it?", "type": "choice", "options": [{ "value": "mon", "label": "Monday" }, { "value": "tue", "label": "Tuesday" }] },
+    { "id": "notes", "prompt": "Anything else you want me to know?", "type": "text" }
   ],
   "items": [
     {
@@ -53,7 +53,7 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
       "title": "Intro cut",
       "src": "intro.mp4",
       "poster": "intro.jpg",
-      "status": "Ready to post",
+      "status": "I've finished this cut. If you approve it, I'll publish it.",
       "facts": ["0:45", "1080x1920", "60 fps"],
       "downloads": [{ "label": "Without music", "src": "versions/intro-dry.mp4" }],
       "sections": [
@@ -65,15 +65,23 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
     { "id": "site", "kind": "link", "title": "Preview site", "href": "https://preview.example.com/" },
     { "id": "pack", "kind": "file", "title": "Project files", "src": "project.zip" }
   ],
-  "footer": "Cut from the launch recordings."
+  "footer": "I cut these from the launch recordings."
 }
 ```
+
+## Writing what the owner reads
+
+The page is the agent talking to the owner. Write `summary`, question prompts, item `status` and `footer` in that voice. Say what you already did, in the past tense. Ask for the decision in the present tense. Say what you will do if they approve, in the conditional future, and name the thing and the action: "I've finished this cut. If you approve it, I'll publish it."
+
+Approve and Needs changes stay the item buttons. The saved values stay `approved` and `changes`. Question options are the owner's answers, so they stay in the words the owner is choosing ("Keep the long opening", "Neither, recut it"). Text under review, such as the suggested title "What the launch looks like", stays in its own voice. A fact such as `0:45` or `1080x1920` stays a label.
+
+The note under each item asks "What would you like me to change?" Archive stays a control for the owner. The page tells them that after they archive it, the agent will not take more answers. Send, Copy, Download and Open stay labelled as those actions. Status lines such as "Not sent yet." report what the page has saved.
 
 | Field | Meaning |
 | --- | --- |
 | `id` | Lowercase letters, digits and hyphens. Usually the URL path the page is published under |
-| `title`, `summary`, `footer` | Page heading, the paragraph under it, and a closing line |
-| `questions[]` | Shown first. `type` is `choice` (one option), `multi` (any options) or `text`. `choice` and `multi` need `options` with `value` and `label` (and an optional `detail` line). `default` preselects a value (`choice`, `text`) or a list (`multi`) |
+| `title`, `summary`, `footer` | Page heading, the paragraph under it, and a closing line, written as the agent to the owner |
+| `questions[]` | Shown first. The prompt is the agent's question to the owner. `type` is `choice` (one option), `multi` (any options) or `text`. `choice` and `multi` need `options` with `value` and `label` (and an optional `detail` line). `default` preselects a value (`choice`, `text`) or a list (`multi`) |
 | `questions[].sections[]` | Information shown between the prompt and the answer controls, in the same shape as `items[].sections[]` |
 | `questions[].media[]` | Videos and images shown between the prompt and the answer controls, after any sections: `kind` (`video` or `image`), `src`, and optional `poster` (videos), `alt` (images; the caption, then the prompt, is used when it is missing) and `caption`, shown under it. One per row on a phone, two per row from about 720 px wide. A question with media spans the full width of the page |
 | `items[]` | One card each. `kind` is `video`, `image`, `audio`, `link` or `file` |
@@ -82,7 +90,7 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
 | `items[].poster` | Video poster image |
 | `items[].alt` | Image description; the title is used when it is missing |
 | `items[].size` | For `file` items: bytes, or text such as `142 MB`. Read from the file when left out |
-| `items[].status`, `facts[]` | A status line and short facts such as length and resolution |
+| `items[].status`, `facts[]` | The agent's line for that item: what is already done, and what approval authorizes. Facts are short labels such as length and resolution |
 | `items[].downloads[]` | Extra files: `label`, `src` and an optional `size` |
 | `items[].sections[]` | A `heading` with `text` (and `copy: true` for a Copy button), a `list`, or a `table` whose first row is the header |
 
@@ -155,3 +163,11 @@ The server does not serve `answers.json`, `answers.jsonl` or dot files as static
 An index entry is `{ id, title, url, host?, created?, updated?, status?, archived? }`, with dates in ISO 8601. Other fields are ignored, so a registry can keep more in each file.
 
 Depends on `@uppercut-labs/static-file-server`, `@uppercut-labs/read-body-with-size-limit` and `@uppercut-labs/security-headers`. Node 18 or later.
+
+## Changelog
+
+### 1.1.1
+
+- The page speaks to the owner as the agent. The note under each item asks "What would you like me to change?" An empty page says the agent has nothing for the owner to review. Archiving says that after the owner archives the page, the agent will not take more answers. The archived banner dates that archive on its own, and says separately when the owner last sent answers. Unsent edits are called the owner's edits, so they stay distinct from a Needs changes verdict.
+- The manifest example names the cuts and says that approving a cut means the agent will publish it. Option labels and the suggested title stay in the voice they already had.
+- Approve, Needs changes, the values `approved` and `changes`, the API routes, and `answers.json` stay as they are.
