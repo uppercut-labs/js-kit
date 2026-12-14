@@ -174,7 +174,7 @@ describe('renderPage', () => {
     expect(html).toContain('value="approved"');
     expect(html).toContain('value="changes"');
     expect(html).toContain('id="send"');
-    expect(html).not.toContain('There is nothing to review');
+    expect(html).not.toContain("I don't have anything for you to review");
   });
 
   it('shows a question\'s sections and media between its prompt and its options', () => {
@@ -182,7 +182,7 @@ describe('renderPage', () => {
     const start = html.lastIndexOf('<fieldset', html.indexOf('data-question="when"'));
     const question = html.slice(start, html.indexOf('</fieldset>', start));
     expect(question).toContain('class="card question wide"');
-    const legend = question.indexOf('<legend>When?</legend>');
+    const legend = question.indexOf('<legend>Which day should I publish it?</legend>');
     const info = question.indexOf('<div class="question-info">');
     const choices = question.indexOf('<div class="choices">');
     expect(legend).toBeGreaterThan(-1);
@@ -226,9 +226,9 @@ describe('renderPage', () => {
     expect(html).toContain('id="copy-0-0"');
   });
 
-  it('says there is nothing to review for an empty manifest', () => {
+  it('says the agent has nothing for the owner to review when the manifest is empty', () => {
     const html = renderPage({ id: 'empty', title: 'Empty' });
-    expect(html).toContain('There is nothing to review on this page.');
+    expect(html).toContain("I don't have anything for you to review on this page.");
     expect(html).not.toContain('id="send"');
     expect(html).not.toContain('<form');
   });
