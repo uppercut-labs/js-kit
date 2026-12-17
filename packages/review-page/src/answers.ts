@@ -2,13 +2,20 @@ import { randomBytes } from 'node:crypto';
 import { appendFile, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Manifest, Verdict } from './manifest.js';
-import { VERDICTS } from './manifest.js';
+import { OTHER_VALUE, VERDICTS, hasComment, hasOtherChoice } from './manifest.js';
 
 /** What the page sends to `POST <base>/api/answers`. Every field is optional. */
 export interface Submission {
+  /** The verdict on each item that asked for one, by item id. */
   verdicts: Record<string, Verdict>;
+  /** The owner's comment on each item, by item id. */
   notes: Record<string, string>;
+  /** The answer to each question, by question id. `"other"` (alone, or among a `multi` list) means the owner wrote their own. */
   answers: Record<string, string | string[]>;
+  /** What the owner wrote for "Something else", by question id. Only present where `answers` holds `"other"`. */
+  other: Record<string, string>;
+  /** The owner's comment on each question, by question id. It can override the option picked. */
+  comments: Record<string, string>;
 }
 
 /** The contents of `answers.json`: the latest submission and the archive state. */
@@ -22,6 +29,8 @@ export interface AnswersFile extends Submission {
 
 export type SubmissionResult = { ok: true; submission: Submission } | { ok: false; problems: string[] };
 
+const BODY_FIELDS = ['verdicts', 'notes', 'answers', 'other', 'comments'];
+
 export const ANSWERS_FILE = 'answers.json';
 export const ANSWERS_LOG = 'answers.jsonl';
 
@@ -30,21 +39,24 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Checks a parsed request body against the manifest: only `verdicts`, `notes` and `answers`; item and
- * question ids that exist; verdicts `approved` or `changes`; notes as text; answers typed by question
- * (`choice`: one option value, `multi`: a list of distinct option values, `text`: text).
+ * Checks a parsed request body against the manifest: only `verdicts`, `notes`, `answers`, `other` and
+ * `comments`; item and question ids that exist; verdicts `approved` or `changes`, only on items that take
+ * one; notes as text; answers typed by question (`choice`: one option value, `multi`: a list of distinct
+ * option values, `text`: text), where `"other"` is also accepted on a question with the opt-out choice;
+ * `other` text only for a question whose answer is `"other"`; comments as text, only on questions with a
+ * comment box.
  */
 export function validateSubmission(manifest: Manifest, body: unknown): SubmissionResult {
   const problems: string[] = [];
   if (!isObject(body)) return { ok: false, problems: ['The body must be a JSON object.'] };
   for (const key of Object.keys(body)) {
-    if (key !== 'verdicts' && key !== 'notes' && key !== 'answers') problems.push(`Unknown field "${key}". Send verdicts, notes and answers.`);
+    if (!BODY_FIELDS.includes(key)) problems.push(`Unknown field "${key}". Send verdicts, notes, answers, other and comments.`);
   }
-  const items = new Set((manifest.items ?? []).map((item) => item.id));
+  const items = new Map((manifest.items ?? []).map((item) => [item.id, item]));
   const questions = new Map((manifest.questions ?? []).map((question) => [question.id, question]));
-  const submission: Submission = { verdicts: {}, notes: {}, answers: {} };
+  const submission: Submission = { verdicts: {}, notes: {}, answers: {}, other: {}, comments: {} };
 
-  const section = (name: 'verdicts' | 'notes' | 'answers'): Record<string, unknown> | null => {
+  const section = (name: 'verdicts' | 'notes' | 'answers' | 'other' | 'comments'): Record<string, unknown> | null => {
     const value = body[name];
     if (value === undefined) return null;
     if (!isObject(value)) {
@@ -57,6 +69,7 @@ export function validateSubmission(manifest: Manifest, body: unknown): Submissio
   const verdicts = section('verdicts');
   for (const [id, verdict] of Object.entries(verdicts ?? {})) {
     if (!items.has(id)) problems.push(`Unknown item "${id}" in verdicts.`);
+    else if (items.get(id)!.verdict === false) problems.push(`The item "${id}" does not take a verdict.`);
     else if (typeof verdict !== 'string' || !(VERDICTS as readonly string[]).includes(verdict)) {
       problems.push(`The verdict for "${id}" must be "approved" or "changes".`);
     } else submission.verdicts[id] = verdict as Verdict;
@@ -77,6 +90,7 @@ export function validateSubmission(manifest: Manifest, body: unknown): Submissio
       continue;
     }
     const values = new Set((question.options ?? []).map((option) => option.value));
+    if (hasOtherChoice(question)) values.add(OTHER_VALUE);
     if (question.type === 'text') {
       if (typeof answer !== 'string') problems.push(`The answer to "${id}" must be text.`);
       else submission.answers[id] = answer;
@@ -95,12 +109,33 @@ export function validateSubmission(manifest: Manifest, body: unknown): Submissio
     }
   }
 
+  const other = section('other');
+  for (const [id, text] of Object.entries(other ?? {})) {
+    const question = questions.get(id);
+    const picked = submission.answers[id];
+    if (!question) problems.push(`Unknown question "${id}" in other.`);
+    else if (!hasOtherChoice(question)) problems.push(`The question "${id}" has no "Something else" choice.`);
+    else if (typeof text !== 'string') problems.push(`The "Something else" text for "${id}" must be text.`);
+    else if (picked === undefined || !(Array.isArray(picked) ? picked : [picked]).includes(OTHER_VALUE)) {
+      problems.push(`The "Something else" text for "${id}" needs "${OTHER_VALUE}" in its answer.`);
+    } else submission.other[id] = text;
+  }
+
+  const comments = section('comments');
+  for (const [id, text] of Object.entries(comments ?? {})) {
+    const question = questions.get(id);
+    if (!question) problems.push(`Unknown question "${id}" in comments.`);
+    else if (!hasComment(question)) problems.push(`The question "${id}" has no comment box.`);
+    else if (typeof text !== 'string') problems.push(`The comment on "${id}" must be text.`);
+    else submission.comments[id] = text;
+  }
+
   return problems.length > 0 ? { ok: false, problems } : { ok: true, submission };
 }
 
 /** An empty answers file for a page. */
 export function emptyAnswers(pageId: string): AnswersFile {
-  return { page: pageId, sentAt: null, verdicts: {}, notes: {}, answers: {}, archived: false, archivedAt: null };
+  return { page: pageId, sentAt: null, verdicts: {}, notes: {}, answers: {}, other: {}, comments: {}, archived: false, archivedAt: null };
 }
 
 /** Reads `<dir>/answers.json`, or returns null when the page has none yet. */
@@ -112,7 +147,9 @@ export async function readAnswers(dir: string): Promise<AnswersFile | null> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw error;
   }
-  return JSON.parse(text) as AnswersFile;
+  const saved = JSON.parse(text) as AnswersFile;
+  // Files written before 1.2.0 have no `other` or `comments`.
+  return { ...saved, other: saved.other ?? {}, comments: saved.comments ?? {} };
 }
 
 /** Writes a file through a temporary file in the same folder and a rename, so readers never see half of it. */

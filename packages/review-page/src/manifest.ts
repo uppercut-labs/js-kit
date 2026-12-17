@@ -10,6 +10,11 @@ export const QUESTION_TYPES: readonly QuestionType[] = ['choice', 'multi', 'text
 export const QUESTION_MEDIA_KINDS: readonly QuestionMediaKind[] = ['video', 'image'];
 export const VERDICTS: readonly Verdict[] = ['approved', 'changes'];
 
+/** The answer value saved when the owner picks the opt-out choice and writes their own answer. */
+export const OTHER_VALUE = 'other';
+/** The label of the opt-out choice the page adds to a `choice` or `multi` question. */
+export const OTHER_LABEL = 'Something else';
+
 export interface QuestionOption {
   value: string;
   label: string;
@@ -32,6 +37,11 @@ export interface QuestionMedia {
 
 export interface Question {
   id: string;
+  /**
+   * The question's running number across the whole discovery, such as 6 for "Question 6". The page shows it
+   * with the prompt. The kit never works it out or renumbers it: the author sets it, by hand, every time.
+   */
+  number?: number;
   prompt: string;
   type: QuestionType;
   /** Required for `choice` and `multi`. */
@@ -42,6 +52,28 @@ export interface Question {
   sections?: Section[];
   /** Videos and images shown between the prompt and the answer controls, after any sections. */
   media?: QuestionMedia[];
+  /**
+   * `choice` and `multi` questions get a "Something else" choice that opens a text box for the owner's own
+   * answer. On unless set to `false`. A question that already has an option with the value `other` uses it
+   * as that choice.
+   */
+  allowOther?: boolean;
+  /**
+   * A comment box under the question, saved even when an option is picked. On unless set to `false`.
+   * `text` questions have no comment box unless this is `true`: their answer box already takes free text.
+   */
+  allowComment?: boolean;
+}
+
+/** Whether a question has the opt-out choice: the one the page adds, or an option the author named `other`. */
+export function hasOtherChoice(question: Question): boolean {
+  if (question.type === 'text') return false;
+  return question.allowOther !== false || (question.options ?? []).some((option) => option.value === OTHER_VALUE);
+}
+
+/** Whether a question has a comment box. */
+export function hasComment(question: Question): boolean {
+  return question.allowComment ?? question.type !== 'text';
 }
 
 export interface Download {
@@ -80,6 +112,11 @@ export interface Item {
   facts?: string[];
   downloads?: Download[];
   sections?: Section[];
+  /**
+   * Whether the item asks for a verdict. `true` (the default) shows Approve and Needs changes. `false` is for
+   * an item that only informs: it shows no verdict buttons and takes no verdict. Every item keeps its comment box.
+   */
+  verdict?: boolean;
 }
 
 export interface Manifest {
@@ -197,10 +234,19 @@ class Checker {
   }
 }
 
-function checkQuestion(check: Checker, where: string, value: unknown, seen: Set<string>): void {
+function checkQuestion(check: Checker, where: string, value: unknown, seen: Set<string>, numbers: Set<number>): void {
   if (!isObject(value)) return check.add(where, 'must be an object');
-  check.keys(where, value, ['id', 'prompt', 'type', 'options', 'default', 'sections', 'media']);
+  check.keys(where, value, ['id', 'number', 'prompt', 'type', 'options', 'default', 'sections', 'media', 'allowOther', 'allowComment']);
   check.id(`${where}.id`, value.id, ENTRY_ID, seen);
+  if (value.number !== undefined) {
+    if (typeof value.number !== 'number' || !Number.isSafeInteger(value.number) || value.number < 1) {
+      check.add(`${where}.number`, 'must be a whole number from 1');
+    } else if (numbers.has(value.number)) {
+      check.add(`${where}.number`, `duplicate number ${value.number}`);
+    } else numbers.add(value.number);
+  }
+  if (value.allowOther !== undefined && typeof value.allowOther !== 'boolean') check.add(`${where}.allowOther`, 'must be true or false');
+  if (value.allowComment !== undefined && typeof value.allowComment !== 'boolean') check.add(`${where}.allowComment`, 'must be true or false');
   check.text(`${where}.prompt`, value.prompt, true);
   checkSections(check, `${where}.sections`, value.sections);
   if (value.media !== undefined) {
@@ -215,6 +261,7 @@ function checkQuestion(check: Checker, where: string, value: unknown, seen: Set<
   const values = new Set<string>();
   if (type === 'text') {
     if (value.options !== undefined) check.add(`${where}.options`, 'only choice and multi questions take options');
+    if (value.allowOther !== undefined) check.add(`${where}.allowOther`, 'only choice and multi questions take allowOther');
   } else if (!Array.isArray(value.options) || value.options.length === 0) {
     check.add(`${where}.options`, `a ${type} question needs at least one option`);
   } else {
@@ -286,8 +333,9 @@ function checkQuestionMedia(check: Checker, where: string, value: unknown): void
 
 function checkItem(check: Checker, where: string, value: unknown, seen: Set<string>): void {
   if (!isObject(value)) return check.add(where, 'must be an object');
-  check.keys(where, value, ['id', 'kind', 'title', 'src', 'poster', 'alt', 'href', 'size', 'status', 'facts', 'downloads', 'sections']);
+  check.keys(where, value, ['id', 'kind', 'title', 'src', 'poster', 'alt', 'href', 'size', 'status', 'facts', 'downloads', 'sections', 'verdict']);
   check.id(`${where}.id`, value.id, ENTRY_ID, seen);
+  if (value.verdict !== undefined && typeof value.verdict !== 'boolean') check.add(`${where}.verdict`, 'must be true or false');
   check.text(`${where}.title`, value.title, true);
   const kind = value.kind;
   if (typeof kind !== 'string' || !(ITEM_KINDS as readonly string[]).includes(kind)) {
@@ -335,7 +383,8 @@ export function validateManifest(value: unknown): ManifestResult {
     if (!Array.isArray(value.questions)) check.add('questions', 'must be a list');
     else {
       const seen = new Set<string>();
-      value.questions.forEach((question, index) => checkQuestion(check, `questions[${index}]`, question, seen));
+      const numbers = new Set<number>();
+      value.questions.forEach((question, index) => checkQuestion(check, `questions[${index}]`, question, seen, numbers));
     }
   }
   if (value.items !== undefined) {

@@ -1,6 +1,6 @@
 # @uppercut-labs/review-page
 
-Builds a phone-friendly review page from a JSON manifest and serves it with a small API that saves the reviewer's answers to JSON files beside the page. A page shows videos, images, audio, links and downloadable files. The reviewer marks each item Approve or Needs changes, adds a note, answers any questions at the top, and presses Send once. Whoever made the page reads the answers back from `answers.json`.
+Builds a phone-friendly review page from a JSON manifest and serves it with a small API that saves the reviewer's answers to JSON files beside the page. A page shows videos, images, audio, links and downloadable files. The reviewer answers any questions at the top, marks items Approve or Needs changes where a verdict is asked for, comments on anything, and presses Send once. Every choice question lets them opt out of the offered options and write their own answer, and every question takes a comment. Whoever made the page reads the answers back from `answers.json`.
 
 The page is one HTML file with its style and script inline. It loads nothing from other sites, works in light and dark mode, fits one column on a phone and two on a wide screen, and keeps every control at least 44 px tall. Every manifest string is shown as text, never as HTML.
 
@@ -20,6 +20,7 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
   "questions": [
     {
       "id": "post",
+      "number": 6,
       "prompt": "Which of these cuts should I publish?",
       "type": "multi",
       "options": [
@@ -30,6 +31,7 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
     },
     {
       "id": "opening",
+      "number": 7,
       "prompt": "Which opening should I use in the launch post?",
       "type": "choice",
       "options": [
@@ -43,8 +45,8 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
         { "kind": "image", "src": "openings/short-title.png", "alt": "Title card at 0:04", "caption": "Where the short opening reaches the title" }
       ]
     },
-    { "id": "day", "prompt": "Which day should I publish it?", "type": "choice", "options": [{ "value": "mon", "label": "Monday" }, { "value": "tue", "label": "Tuesday" }] },
-    { "id": "notes", "prompt": "Anything else you want me to know?", "type": "text" }
+    { "id": "day", "number": 8, "prompt": "Which day should I publish it?", "type": "choice", "options": [{ "value": "mon", "label": "Monday" }, { "value": "tue", "label": "Tuesday" }] },
+    { "id": "notes", "number": 9, "prompt": "Anything else you want me to know?", "type": "text" }
   ],
   "items": [
     {
@@ -62,7 +64,7 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
         { "heading": "Notes", "list": ["Captions burned in", "Music at -14 LUFS"] }
       ]
     },
-    { "id": "site", "kind": "link", "title": "Preview site", "href": "https://preview.example.com/" },
+    { "id": "site", "kind": "link", "title": "Preview site", "href": "https://preview.example.com/", "verdict": false },
     { "id": "pack", "kind": "file", "title": "Project files", "src": "project.zip" }
   ],
   "footer": "I cut these from the launch recordings."
@@ -73,18 +75,22 @@ Write `review.json` in the folder that holds the media. Paths in `src`, `poster`
 
 The page is the agent talking to the owner. Write `summary`, question prompts, item `status` and `footer` in that voice. Say what you already did, in the past tense. Ask for the decision in the present tense. Say what you will do if they approve, in the conditional future, and name the thing and the action: "I've finished this cut. If you approve it, I'll publish it."
 
-Approve and Needs changes stay the item buttons. The saved values stay `approved` and `changes`. Question options are the owner's answers, so they stay in the words the owner is choosing ("Keep the long opening", "Neither, recut it"). Text under review, such as the suggested title "What the launch looks like", stays in its own voice. A fact such as `0:45` or `1080x1920` stays a label.
+Approve and Needs changes stay the item buttons, on items that ask for a verdict. The saved values stay `approved` and `changes`. Question options are the owner's answers, so they stay in the words the owner is choosing ("Keep the long opening", "Neither, recut it"). Text under review, such as the suggested title "What the launch looks like", stays in its own voice. A fact such as `0:45` or `1080x1920` stays a label.
 
-The note under each item asks "What would you like me to change?" Archive stays a control for the owner. The page tells them that after they archive it, the agent will not take more answers. Send, Copy, Download and Open stay labelled as those actions. Status lines such as "Not sent yet." report what the page has saved.
+The note under an item that asks for a verdict asks "What would you like me to change?" An item with `verdict: false` asks "Anything you want me to know about this?" Archive stays a control for the owner. The page tells them that after they archive it, the agent will not take more answers. Send, Copy, Download and Open stay labelled as those actions. Status lines such as "Not sent yet." report what the page has saved.
 
 | Field | Meaning |
 | --- | --- |
 | `id` | Lowercase letters, digits and hyphens. Usually the URL path the page is published under |
 | `title`, `summary`, `footer` | Page heading, the paragraph under it, and a closing line, written as the agent to the owner |
 | `questions[]` | Shown first. The prompt is the agent's question to the owner. `type` is `choice` (one option), `multi` (any options) or `text`. `choice` and `multi` need `options` with `value` and `label` (and an optional `detail` line). `default` preselects a value (`choice`, `text`) or a list (`multi`) |
+| `questions[].number` | The question's running number across the whole discovery, a whole number from 1. The page shows it as "Question 6" on its own line above the prompt. The kit never works it out or renumbers it: the author sets it by hand on every question, from the project's running total, so a second question on a second page is "Question 6" when the first page ended at 5. Numbers are not reused within one page. Questions without `number` show none |
+| `questions[].allowOther` | `choice` and `multi` questions end with a "Something else" choice that opens a text box for the owner's own answer. On unless set to `false`. An option the author gives the value `other` is used as that choice instead, with its own label |
+| `questions[].allowComment` | A comment box under the question, saved whether or not an option is picked. On unless set to `false`. `text` questions have none unless this is `true`, because their answer box already takes free text |
 | `questions[].sections[]` | Information shown between the prompt and the answer controls, in the same shape as `items[].sections[]` |
 | `questions[].media[]` | Videos and images shown between the prompt and the answer controls, after any sections: `kind` (`video` or `image`), `src`, and optional `poster` (videos), `alt` (images; the caption, then the prompt, is used when it is missing) and `caption`, shown under it. One per row on a phone, two per row from about 720 px wide. A question with media spans the full width of the page |
 | `items[]` | One card each. `kind` is `video`, `image`, `audio`, `link` or `file` |
+| `items[].verdict` | `true` (the default) shows Approve and Needs changes, plus a Clear verdict button once one is picked. `false` is for an item that only informs: no verdict buttons, and the API refuses a verdict for it. Every item keeps its comment box either way |
 | `items[].src` | The media or file. Every kind except `link` needs it |
 | `items[].href` | For `link` items: an `http` or `https` URL, opened in a new tab |
 | `items[].poster` | Video poster image |
@@ -95,6 +101,8 @@ The note under each item asks "What would you like me to change?" Archive stays 
 | `items[].sections[]` | A `heading` with `text` (and `copy: true` for a Copy button), a `list`, or a `table` whose first row is the header |
 
 Answer options are plain text, so a question can word its choices however it needs ("Keep the long opening", "Hold for a week"); Approve and Needs changes are only the item verdicts.
+
+The owner is never forced into the options. Every `choice` and `multi` question has "Something else" unless the author turned it off, and every question has a comment box. A comment can override the option picked: someone who picks Monday and writes "only if the music is fixed" has not agreed to Monday. Read `comments` and `other` before acting on `answers`. Ask for a verdict only on an item the owner can approve or send back; give an item that only informs `verdict: false`.
 
 Unknown fields, duplicate ids, paths that leave the folder and links that are not `http` or `https` are errors. Each error names the field, for example `items[2].src: required` or `questions[0].media[1].src: must be a path inside the page folder, such as "media/clip.mp4"`.
 
@@ -123,7 +131,7 @@ All routes are under the base path. Bodies are JSON sent as `application/json`, 
 | Route | Answer |
 | --- | --- |
 | `GET api/review` | `{ manifest, answers }`, where `answers` is the contents of `answers.json` or `null` |
-| `POST api/answers` | Takes `{ verdicts: { itemId: "approved" \| "changes" }, notes: { itemId: text }, answers: { questionId: value } }`. A `choice` answer is one option value, a `multi` answer a list of option values, a `text` answer text. Saves it as the latest answers and returns `{ answers }` |
+| `POST api/answers` | Takes `{ verdicts: { itemId: "approved" \| "changes" }, notes: { itemId: text }, answers: { questionId: value }, other: { questionId: text }, comments: { questionId: text } }`. A `choice` answer is one option value, a `multi` answer a list of option values, a `text` answer text. The value `"other"` is also accepted on a question with the "Something else" choice (alone for `choice`, among the values for `multi`), and `other` holds the text the owner wrote, only for a question whose answer includes `"other"`. `comments` holds the comment on a question that has a comment box. A verdict for an item with `verdict: false` is refused. Saves it as the latest answers and returns `{ answers }` |
 | `POST api/archive` | Marks the page archived (empty body or `{}`) and returns `{ answers }`. The page then shows an archived banner with the last answers, read-only |
 
 A bad body, an unknown item or question id, or a value of the wrong type gets 400 with `{ error }` naming the problem. Answers sent to an archived page get 409. Other methods get 405.
@@ -134,13 +142,17 @@ Each send replaces the latest answers in `answers.json` (written to a temporary 
 {
   "page": "launch-clips",
   "sentAt": "2026-11-29T15:04:05.000Z",
-  "verdicts": { "intro": "approved", "site": "changes" },
+  "verdicts": { "intro": "approved" },
   "notes": { "site": "The menu overlaps the logo on a phone." },
-  "answers": { "post": ["intro"], "day": "mon", "notes": "" },
+  "answers": { "post": ["intro", "other"], "day": "other", "notes": "" },
+  "other": { "post": "The teaser", "day": "Friday, after the newsletter" },
+  "comments": { "opening": "Only if the music is fixed" },
   "archived": false,
   "archivedAt": null
 }
 ```
+
+`other` and `comments` hold only what the owner wrote, keyed by question id. They are `{}` when there is nothing, and in files written before 1.2.0 they are missing: `readAnswers` and `GET api/review` fill them in as `{}`. Where `answers` holds `"other"`, the matching `other` entry is the answer, and it is missing when the owner picked "Something else" and wrote nothing. Item notes stay in `notes`, by item id; question comments are in `comments`, by question id.
 
 The server does not serve `answers.json`, `answers.jsonl` or dot files as static files. It reads `review.json` on every request, so rebuilding the page needs no restart.
 
@@ -155,6 +167,7 @@ The server does not serve `answers.json`, `answers.jsonl` or dot files as static
 | `startReviewServer({ dir, basePath?, port?, host?, allowedHosts?, onRequest? })` | `Promise<{ server, host, port, url, close() }>`, listening |
 | `createReviewApi({ dir, basePath?, manifestFile? })` | a `before` hook for `@uppercut-labs/static-file-server` that answers the API routes |
 | `validateSubmission(manifest, body)` | `{ ok: true, submission }` or `{ ok: false, problems }` |
+| `hasOtherChoice(question)`, `hasComment(question)` | whether a question has the "Something else" choice, and a comment box |
 | `readAnswers(dir)` | `Promise` of the contents of `answers.json`, or `null` |
 | `AnswersStore` | `submit(pageId, submission)` and `archive(pageId)` on a folder, one change at a time |
 | `validateIndex(pages)`, `sortIndex(pages)`, `renderIndex(pages, { title? })` | the checked list, `{ open, archived }` ordered newest first, and the index HTML |
@@ -165,6 +178,14 @@ An index entry is `{ id, title, url, host?, created?, updated?, status?, archive
 Depends on `@uppercut-labs/static-file-server`, `@uppercut-labs/read-body-with-size-limit` and `@uppercut-labs/security-headers`. Node 18 or later.
 
 ## Changelog
+
+### 1.2.0
+
+- Questions take an optional `number`, shown as "Question 6" above the prompt. The author sets it from the project's running total; the kit never computes or renumbers it, and rejects a repeat within one page.
+- `choice` and `multi` questions end with a "Something else" choice that opens a text box. It saves as the answer value `other` plus the text in a new `other` map. Turn it off for one question with `allowOther: false`. An option you already named `other` is used as that choice.
+- Every question has a comment box, saved in a new `comments` map by question id, whether or not an option is picked. A comment can override the picked option. Turn it off with `allowComment: false`; `text` questions have none unless `allowComment: true`.
+- Items take `verdict: false` for work that only informs: no Approve or Needs changes, the comment box stays, and the API refuses a verdict for it. Items without the field render and save as before, plus a Clear verdict button that appears once a verdict is picked, because a radio button cannot otherwise be unpicked.
+- `answers.json`, `answers.jsonl` and `POST api/answers` gain `other` and `comments`. Both are always written, as `{}` when empty, and filled in as `{}` when an older file is read. Every other field is unchanged, so manifests and readers written for 1.1.1 keep working. A manifest option with the value `other` now gets the text box.
 
 ### 1.1.1
 

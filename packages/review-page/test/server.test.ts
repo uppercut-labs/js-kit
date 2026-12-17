@@ -187,7 +187,7 @@ describe('POST api/answers', () => {
       [{ answers: { when: 'sun' } }, '"sun" is not an option of "when".'],
       [{ answers: { notes: 1 } }, 'The answer to "notes" must be text.'],
       [{ verdicts: [] }, '"verdicts" must be an object.'],
-      [{ extra: true }, 'Unknown field "extra". Send verdicts, notes and answers.'],
+      [{ extra: true }, 'Unknown field "extra". Send verdicts, notes, answers, other and comments.'],
     ];
     for (const [body, message] of cases) {
       const reply = await post(server, 'answers', body);
@@ -242,7 +242,7 @@ describe('POST api/archive', () => {
 
 describe('validateSubmission', () => {
   it('returns a clean submission with only known parts', () => {
-    expect(validateSubmission(sampleManifest(), {})).toEqual({ ok: true, submission: { verdicts: {}, notes: {}, answers: {} } });
+    expect(validateSubmission(sampleManifest(), {})).toEqual({ ok: true, submission: { verdicts: {}, notes: {}, answers: {}, other: {}, comments: {} } });
   });
 });
 

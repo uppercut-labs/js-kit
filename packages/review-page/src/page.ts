@@ -1,6 +1,6 @@
 import { BASE_CSS, encodePath, escapeHtml as e, formatSize, htmlDocument } from './html.js';
 import type { Item, Manifest, Question, QuestionMedia, Section } from './manifest.js';
-import { parseManifest } from './manifest.js';
+import { OTHER_LABEL, OTHER_VALUE, hasComment, hasOtherChoice, parseManifest } from './manifest.js';
 
 export interface RenderPageOptions {
   /** Sizes in bytes of files in the page folder by manifest path, used for `file` items and downloads without a size. */
@@ -57,6 +57,14 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vert
 .verdict label:has(input[value=approved]:checked){border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .verdict label:has(input[value=changes]:checked){border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
 .note-label{display:block;font-weight:600;margin:14px 0 6px}
+.qnum{display:block;color:var(--accent);font-weight:700}
+.other-box{margin:0 0 8px 34px}
+.other-box label{display:block;font-weight:600;margin:0 0 6px}
+.comment{margin-top:6px}
+.comment .note-label{font-weight:600}
+.comment-hint{color:var(--muted);font-weight:400}
+.verdict-clear{margin-top:8px;font-weight:500}
+.verdict:not(:has(input:checked)) .verdict-clear{display:none}
 .empty{color:var(--muted)}
 .archive-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .bar{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--border);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
@@ -81,7 +89,7 @@ const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const setStatus = (text) => { if (status) status.textContent = text; };
 
 function collect() {
-  const verdicts = {}, notes = {}, answers = {};
+  const verdicts = {}, notes = {}, answers = {}, other = {}, comments = {};
   for (const card of form.querySelectorAll('[data-item]')) {
     const id = card.dataset.item;
     const picked = card.querySelector('input[type=radio]:checked');
@@ -91,11 +99,16 @@ function collect() {
   }
   for (const q of form.querySelectorAll('[data-question]')) {
     const id = q.dataset.question, type = q.dataset.type;
-    if (type === 'text') answers[id] = q.querySelector('textarea').value;
+    if (type === 'text') answers[id] = q.querySelector('textarea[data-answer]').value;
     else if (type === 'multi') answers[id] = Array.from(q.querySelectorAll('input:checked'), (input) => input.value);
     else { const picked = q.querySelector('input:checked'); if (picked) answers[id] = picked.value; }
+    const chosen = answers[id];
+    const own = q.querySelector('textarea[data-other]');
+    if (own && (Array.isArray(chosen) ? chosen.includes('other') : chosen === 'other') && own.value.trim() !== '') other[id] = own.value;
+    const comment = q.querySelector('textarea[data-comment]');
+    if (comment && comment.value.trim() !== '') comments[id] = comment.value;
   }
-  return { verdicts, notes, answers };
+  return { verdicts, notes, answers, other, comments };
 }
 
 function apply(saved) {
@@ -107,10 +120,34 @@ function apply(saved) {
   }
   for (const q of form.querySelectorAll('[data-question]')) {
     const id = q.dataset.question, type = q.dataset.type, value = (saved.answers || {})[id];
-    if (value === undefined) continue;
-    if (type === 'text') q.querySelector('textarea').value = value;
-    else for (const input of q.querySelectorAll('input')) input.checked = type === 'multi' ? value.includes(input.value) : input.value === value;
+    if (value !== undefined) {
+      if (type === 'text') q.querySelector('textarea[data-answer]').value = value;
+      else for (const input of q.querySelectorAll('input')) input.checked = type === 'multi' ? value.includes(input.value) : input.value === value;
+    }
+    const own = q.querySelector('textarea[data-other]');
+    if (own) own.value = (saved.other || {})[id] || '';
+    const comment = q.querySelector('textarea[data-comment]');
+    if (comment) comment.value = (saved.comments || {})[id] || '';
+    syncOther(q);
   }
+}
+
+function syncOther(q) {
+  const box = q.querySelector('.other-box');
+  if (!box) return;
+  const input = q.querySelector('input[value=other]');
+  box.hidden = !(input && input.checked);
+}
+
+for (const q of form ? form.querySelectorAll('[data-question]') : []) syncOther(q);
+if (form) {
+  form.addEventListener('change', (event) => { const q = event.target.closest('[data-question]'); if (q) syncOther(q); });
+  form.addEventListener('click', (event) => {
+    const clear = event.target.closest('[data-clear-verdict]');
+    if (!clear) return;
+    for (const input of clear.closest('[data-item]').querySelectorAll('input[type=radio]')) input.checked = false;
+    form.dispatchEvent(new Event('input'));
+  });
 }
 
 function describe(saved) {
@@ -124,6 +161,8 @@ function describe(saved) {
   if (notes) parts.push(plural(notes, 'note', 'notes'));
   const answers = Object.values(saved.answers || {}).filter((a) => (Array.isArray(a) ? a.length : String(a).trim()) ).length;
   if (answers) parts.push(plural(answers, 'answer', 'answers'));
+  const comments = Object.keys(saved.comments || {}).length;
+  if (comments) parts.push(plural(comments, 'comment', 'comments'));
   return parts.length ? parts.join(', ') + '.' : 'Nothing marked.';
 }
 
@@ -134,7 +173,7 @@ function showArchived(at) {
   const last = $('archived-last');
   if (last) last.textContent = sentAt ? ' The answers below are what you last sent on ' + when(sentAt) + '.' : ' No answers were sent.';
   banner.hidden = false;
-  if (form) for (const field of form.querySelectorAll('input, textarea')) field.disabled = true;
+  if (form) for (const field of form.querySelectorAll('input, textarea, button[data-clear-verdict]')) field.disabled = true;
   if (send) send.hidden = true;
   if (sendError) sendError.hidden = true;
   $('archive').hidden = true;
@@ -263,31 +302,52 @@ ${parts.join('\n')}
 `;
 }
 
+/** The prompt, led by "Question N" when the manifest numbers the question. */
+function promptHtml(question: Question): string {
+  const number = question.number === undefined ? '' : `<span class="qnum">Question ${question.number}</span><span class="visually-hidden">: </span>`;
+  return `${number}${e(question.prompt)}`;
+}
+
+function renderComment(question: Question, domId: string): string {
+  if (!hasComment(question)) return '';
+  const hint = question.type === 'text' ? '' : ` <span class="comment-hint">If it differs from what you picked, I'll go with your comment.</span>`;
+  return `
+<div class="comment"><label class="note-label" for="${domId}-comment">Comment (optional)${hint}</label>
+<textarea id="${domId}-comment" name="${domId}-comment" rows="2" data-comment></textarea></div>`;
+}
+
 function renderQuestion(question: Question, index: number): string {
   const domId = `q${index}`;
   const id = e(question.id);
   const info = renderQuestionInfo(question, index);
   const className = `card question${question.media && question.media.length > 0 ? ' wide' : ''}`;
+  const comment = renderComment(question, domId);
   if (question.type === 'text') {
     const value = typeof question.default === 'string' ? question.default : '';
     return `<div class="${className}" data-question="${id}" data-type="text">
-<label class="prompt" for="${domId}">${e(question.prompt)}</label>
-${info}<textarea id="${domId}" name="${domId}" rows="3">${e(value)}</textarea>
+<label class="prompt" for="${domId}">${promptHtml(question)}</label>
+${info}<textarea id="${domId}" name="${domId}" rows="3" data-answer>${e(value)}</textarea>${comment}
 </div>`;
   }
   const picked = new Set(question.default === undefined ? [] : Array.isArray(question.default) ? question.default : [question.default]);
   const inputType = question.type === 'multi' ? 'checkbox' : 'radio';
-  const options = (question.options ?? [])
+  const options = [...(question.options ?? [])];
+  const offersOther = hasOtherChoice(question);
+  if (offersOther && !options.some((option) => option.value === OTHER_VALUE)) options.push({ value: OTHER_VALUE, label: OTHER_LABEL });
+  const rendered = options
     .map((option, optionIndex) => {
       const detail = option.detail ? `<small>${e(option.detail)}</small>` : '';
-      return `<label><input type="${inputType}" name="${domId}" id="${domId}-${optionIndex}" value="${e(option.value)}"${picked.has(option.value) ? ' checked' : ''}><span>${e(option.label)}${detail}</span></label>`;
+      const choice = `<label><input type="${inputType}" name="${domId}" id="${domId}-${optionIndex}" value="${e(option.value)}"${picked.has(option.value) ? ' checked' : ''}><span>${e(option.label)}${detail}</span></label>`;
+      if (!offersOther || option.value !== OTHER_VALUE) return choice;
+      return `${choice}
+<div class="other-box" hidden><label for="${domId}-other">Your own answer</label><textarea id="${domId}-other" name="${domId}-other" rows="2" data-other></textarea></div>`;
     })
     .join('\n');
   return `<fieldset class="${className}" data-question="${id}" data-type="${question.type}">
-<legend>${e(question.prompt)}</legend>
+<legend>${promptHtml(question)}</legend>
 ${info}<div class="choices">
-${options}
-</div>
+${rendered}
+</div>${comment}
 </fieldset>`;
 }
 
@@ -338,12 +398,18 @@ function renderItem(item: Item, index: number, options: RenderPageOptions): stri
     parts.push(`<h4>Downloads</h4><ul class="downloads">${entries.join('')}</ul>`);
   }
   // Approve / Needs changes are the owner's labeled answers. The note is the agent asking what to change.
-  parts.push(`<div class="review-controls">
-<fieldset class="verdict"><legend>Verdict</legend><div class="options">
+  // An item with `verdict: false` only informs: it keeps the comment box and drops the verdict.
+  const asksVerdict = item.verdict !== false;
+  const verdict = asksVerdict
+    ? `<fieldset class="verdict"><legend>Verdict</legend><div class="options">
 <label><input type="radio" name="verdict-${index}" value="approved"><span>Approve</span></label>
 <label><input type="radio" name="verdict-${index}" value="changes"><span>Needs changes</span></label>
-</div></fieldset>
-<label class="note-label" for="note-${index}">What would you like me to change?<span class="visually-hidden"> ${e(item.title)}</span></label>
+</div><button type="button" class="verdict-clear" data-clear-verdict>Clear verdict</button></fieldset>
+`
+    : '';
+  const noteLabel = asksVerdict ? 'What would you like me to change?' : 'Anything you want me to know about this?';
+  parts.push(`<div class="review-controls">
+${verdict}<label class="note-label" for="note-${index}">${noteLabel}<span class="visually-hidden"> ${e(item.title)}</span></label>
 <textarea id="note-${index}" name="note-${index}" rows="3"></textarea>
 </div>`);
   return `<article class="card item" id="item-${e(item.id)}" data-item="${e(item.id)}" aria-labelledby="item-${index}-title">
