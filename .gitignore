@@ -7,4 +7,3 @@ packages/*/LICENSE
 dist-pack/
 .env*
 *.pem
-packages/*/modules/
