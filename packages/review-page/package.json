@@ -1,6 +1,6 @@
 {
   "name": "@uppercut-labs/review-page",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Phone-friendly review pages from a JSON manifest: videos, images, audio, links and files with optional approve or needs-changes verdicts, comments, and numbered questions that carry their own information, videos and images and let the reviewer answer in their own words, saved to JSON files by a small loopback server.",
   "license": "MIT",
   "author": "Uppercut Labs <packages@uppercut-labs.com>",
@@ -30,6 +30,9 @@
     "@uppercut-labs/read-body-with-size-limit": "^1.0.0",
     "@uppercut-labs/security-headers": "^1.0.0",
     "@uppercut-labs/static-file-server": "^1.0.1"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
   },
   "keywords": [
     "review",
