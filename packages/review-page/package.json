@@ -31,6 +31,9 @@
     "@uppercut-labs/security-headers": "^1.0.0",
     "@uppercut-labs/static-file-server": "^1.0.1"
   },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  },
   "keywords": [
     "review",
     "approval",
