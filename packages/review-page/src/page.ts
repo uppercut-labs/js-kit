@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { BASE_CSS, encodePath, escapeHtml as e, formatSize, htmlDocument } from './html.js';
 import type { Item, Manifest, Question, QuestionMedia, Section } from './manifest.js';
 import { OTHER_LABEL, OTHER_VALUE, hasComment, hasOtherChoice, parseManifest } from './manifest.js';
@@ -73,6 +74,8 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vert
 .bar-row p{margin:0;color:var(--muted);font-size:.95rem}
 .bar .primary{flex:none;min-width:128px}
 .bar .notice{margin:0 0 10px}
+.notice p{margin:0 0 8px}
+.notice blockquote{margin:0 0 8px;padding-left:12px;border-left:3px solid var(--border);white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
 const PAGE_SCRIPT = `(() => {
@@ -81,8 +84,9 @@ const form = $('review');
 const send = $('send');
 const status = $('send-status');
 const sendError = $('send-error');
+let sent = null;
 let sentAt = null;
-let dirty = false;
+let loaded = false;
 let archived = false;
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); };
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -111,25 +115,159 @@ function collect() {
   return { verdicts, notes, answers, other, comments };
 }
 
-function apply(saved) {
-  for (const card of form.querySelectorAll('[data-item]')) {
-    const id = card.dataset.item;
-    for (const input of card.querySelectorAll('input[type=radio]')) input.checked = (saved.verdicts || {})[id] === input.value;
-    const note = card.querySelector('textarea');
-    if (note) note.value = (saved.notes || {})[id] || '';
-  }
-  for (const q of form.querySelectorAll('[data-question]')) {
-    const id = q.dataset.question, type = q.dataset.type, value = (saved.answers || {})[id];
-    if (value !== undefined) {
-      if (type === 'text') q.querySelector('textarea[data-answer]').value = value;
-      else for (const input of q.querySelectorAll('input')) input.checked = type === 'multi' ? value.includes(input.value) : input.value === value;
+// Every answer control on the page by '<kind>/<id>'. A field with a version holds picks, which only mean
+// something for the wording they were picked on. A field without one holds typed words.
+const fields = new Map();
+const fieldOf = new Map();
+function addText(kind, id, box) {
+  if (!box) return;
+  const key = kind + '/' + id;
+  fields.set(key, { kind, id, initial: box.defaultValue, read: () => box.value, write: (value) => { box.value = value; } });
+  fieldOf.set(box, key);
+}
+function addPicks(kind, id, version, many, inputs) {
+  if (!inputs.length) return;
+  const key = kind + '/' + id;
+  const chosen = (on) => { const values = inputs.filter(on).map((input) => input.value); return many ? values : values[0] || ''; };
+  fields.set(key, {
+    kind, id, version, many,
+    hasOther: kind === 'answers' && inputs.some((input) => input.value === 'other'),
+    initial: chosen((input) => input.defaultChecked),
+    read: () => chosen((input) => input.checked),
+    write: (value) => { for (const input of inputs) input.checked = many ? value.includes(input.value) : value === input.value; },
+  });
+  for (const input of inputs) fieldOf.set(input, key);
+}
+for (const card of form ? form.querySelectorAll('[data-item]') : []) {
+  const id = card.dataset.item;
+  addPicks('verdicts', id, card.dataset.version, false, Array.from(card.querySelectorAll('input[type=radio]')));
+  addText('notes', id, card.querySelector('textarea'));
+}
+for (const q of form ? form.querySelectorAll('[data-question]') : []) {
+  const id = q.dataset.question;
+  addText('answers', id, q.querySelector('textarea[data-answer]'));
+  addPicks('answers', id, q.dataset.version, q.dataset.type === 'multi', Array.from(q.querySelectorAll('input')));
+  addText('other', id, q.querySelector('textarea[data-other]'));
+  addText('comments', id, q.querySelector('textarea[data-comment]'));
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** What a field shows without the draft: the last sent answer, or what the page was built with. */
+function settledValue(field) {
+  const value = sentAt ? (sent[field.kind] || {})[field.id] : undefined;
+  if (value !== undefined) return value;
+  return sentAt && field.kind !== 'answers' ? '' : field.initial;
+}
+
+// The draft: each field the owner changed and has not sent, kept in this browser until it is sent or discarded.
+// 'base' is the send it was started from, so a later one from another device can be told apart.
+const draftKey = form ? 'review-page-draft:' + location.pathname.replace(/[^/]*$/, '') + ':' + form.dataset.page : '';
+let kept = true;
+let draft = readDraft() || { entries: {} };
+let restored = Object.keys(draft.entries).length > 0;
+
+function readDraft() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(draftKey));
+    const entries = {};
+    for (const [key, entry] of Object.entries(stored.entries)) {
+      if (entry && (typeof entry.value === 'string' || (entry.version && Array.isArray(entry.value)))) entries[key] = entry;
     }
-    const own = q.querySelector('textarea[data-other]');
-    if (own) own.value = (saved.other || {})[id] || '';
-    const comment = q.querySelector('textarea[data-comment]');
-    if (comment) comment.value = (saved.comments || {})[id] || '';
-    syncOther(q);
+    return { base: stored.base, entries };
+  } catch { return null; }
+}
+
+function writeDraft() {
+  try {
+    if (unsent()) localStorage.setItem(draftKey, JSON.stringify(draft));
+    else localStorage.removeItem(draftKey);
+    return true;
+  } catch { return false; }
+}
+
+function unsent() { return Object.keys(draft.entries).length > 0; }
+
+/** Changes the draft on top of what is stored, so a second tab of this page keeps its own edits. */
+function updateDraft(change) {
+  draft = (kept && readDraft()) || draft;
+  if (loaded && (draft.base === undefined || !unsent())) draft.base = sentAt;
+  change(draft.entries);
+  if (!unsent()) restored = false;
+  kept = writeDraft();
+}
+
+/** The part of a draft entry that still fits its field, or undefined. */
+function usable(key) {
+  const field = fields.get(key), entry = draft.entries[key];
+  if (!field || !entry) return undefined;
+  if (field.version === entry.version) return entry.value;
+  // The owner's own answer means the same whatever the options around it say now.
+  if (field.hasOther && entry.version && [].concat(entry.value).includes('other')) return field.many ? ['other'] : 'other';
+  return undefined;
+}
+
+function showDraft() {
+  for (const [key, field] of fields) {
+    const value = usable(key);
+    if (value !== undefined && !same(value, field.read())) field.write(value);
   }
+  syncOthers();
+}
+
+function showSettled() {
+  for (const [key, field] of fields) {
+    const value = settledValue(field);
+    if (usable(key) === undefined && !same(value, field.read())) field.write(value);
+  }
+  syncOthers();
+}
+
+function edited(key) {
+  const field = fields.get(key);
+  if (!field) return;
+  const value = field.read();
+  updateDraft((entries) => {
+    if (loaded && same(value, settledValue(field))) delete entries[key];
+    else entries[key] = { value, version: field.version };
+  });
+  showStatus();
+  showUnsent();
+}
+
+function showUnsent() {
+  const box = $('unsent');
+  if (!box) return;
+  box.hidden = !(restored && unsent());
+  if (box.hidden) return;
+  const keys = Object.keys(draft.entries);
+  const back = keys.filter((key) => usable(key) !== undefined);
+  const gone = keys.filter((key) => usable(key) === undefined && !draft.entries[key].version && draft.entries[key].value.trim() !== '');
+  const lost = keys.filter((key) => draft.entries[key].version && !same(usable(key), draft.entries[key].value)).length;
+  const picks = plural(lost, 'pick', 'picks');
+  let text;
+  if (!back.length && !gone.length && lost) text = "I couldn't restore " + picks + " you entered on this device, because I've changed " + (lost === 1 ? 'its question or item' : 'their questions or items');
+  else {
+    text = 'I restored answers you entered on this device and ' + (archived ? "never sent, and this page is archived, so I can't take them" : "haven't sent");
+    if (lost) text += ', except ' + picks + " on questions or items I've changed";
+    if (!archived && loaded && sentAt && draft.base !== undefined && draft.base !== sentAt) text += '; other answers were sent on ' + when(sentAt) + ', after you started these';
+  }
+  $('unsent-text').textContent = text + '.';
+  $('unsent-gone').hidden = !gone.length;
+  $('unsent-gone-words').replaceChildren(...gone.map((key) => { const quote = document.createElement('blockquote'); quote.textContent = draft.entries[key].value; return quote; }));
+}
+
+/** Takes the server's saved answers as the settled state and lays the draft over them. */
+function settle(saved) {
+  loaded = true;
+  if (saved && saved.sentAt) { sent = saved; sentAt = saved.sentAt; }
+  updateDraft((entries) => {
+    for (const key of Object.keys(entries)) {
+      const field = fields.get(key), value = usable(key);
+      if (field && same(value === undefined ? entries[key].value : value, settledValue(field))) delete entries[key];
+    }
+  });
+  if (sentAt) showSettled();
+  showDraft();
 }
 
 function syncOther(q) {
@@ -139,14 +277,16 @@ function syncOther(q) {
   box.hidden = !(input && input.checked);
 }
 
-for (const q of form ? form.querySelectorAll('[data-question]') : []) syncOther(q);
+function syncOthers() { for (const q of form ? form.querySelectorAll('[data-question]') : []) syncOther(q); }
+
 if (form) {
   form.addEventListener('change', (event) => { const q = event.target.closest('[data-question]'); if (q) syncOther(q); });
   form.addEventListener('click', (event) => {
     const clear = event.target.closest('[data-clear-verdict]');
     if (!clear) return;
-    for (const input of clear.closest('[data-item]').querySelectorAll('input[type=radio]')) input.checked = false;
-    form.dispatchEvent(new Event('input'));
+    const inputs = clear.closest('[data-item]').querySelectorAll('input[type=radio]');
+    for (const input of inputs) input.checked = false;
+    edited(fieldOf.get(inputs[0]));
   });
 }
 
@@ -166,18 +306,28 @@ function describe(saved) {
   return parts.length ? parts.join(', ') + '.' : 'Nothing marked.';
 }
 
+function showStatus() {
+  if (archived) setStatus(sentAt ? 'Archived. Last sent ' + when(sentAt) + '.' : 'Archived. Nothing was sent.');
+  else if (!sentAt) setStatus('Not sent yet.');
+  else if (unsent()) setStatus('Your edits are not sent yet. Last sent ' + when(sentAt) + '.');
+  else setStatus('Last sent ' + when(sentAt) + '. ' + describe(sent));
+  if (!archived && unsent() && !kept) status.textContent += " This browser can't keep your edits if the page closes.";
+}
+
 function showArchived(at) {
   archived = true;
   const banner = $('archived-banner');
   if (at) $('archived-at').textContent = ' on ' + when(at);
   const last = $('archived-last');
-  if (last) last.textContent = sentAt ? ' The answers below are what you last sent on ' + when(sentAt) + '.' : ' No answers were sent.';
+  if (!unsent()) last.textContent = sentAt ? ' The answers below are what you last sent on ' + when(sentAt) + '.' : ' No answers were sent.';
+  else last.textContent = (sentAt ? ' You last sent answers on ' + when(sentAt) + '.' : ' No answers were sent.') + ' The page also shows answers you never sent.';
   banner.hidden = false;
   if (form) for (const field of form.querySelectorAll('input, textarea, button[data-clear-verdict]')) field.disabled = true;
   if (send) send.hidden = true;
   if (sendError) sendError.hidden = true;
   $('archive').hidden = true;
-  setStatus(sentAt ? 'Archived. Last sent ' + when(sentAt) + '.' : 'Archived. Nothing was sent.');
+  showStatus();
+  showUnsent();
 }
 
 async function load() {
@@ -186,11 +336,9 @@ async function load() {
     if (!response.ok) throw new Error('the server answered ' + response.status);
     const data = await response.json();
     const saved = data.answers;
-    if (saved && saved.sentAt && form) {
-      apply(saved);
-      sentAt = saved.sentAt;
-      setStatus('Last sent ' + when(sentAt) + '. ' + describe(saved));
-    }
+    settle(saved);
+    showStatus();
+    showUnsent();
     if (saved && saved.archived) showArchived(saved.archivedAt);
   } catch (error) {
     const box = $('load-error');
@@ -200,32 +348,39 @@ async function load() {
 }
 
 if (form) {
-  form.addEventListener('input', () => {
-    if (sentAt && !dirty && !archived) { dirty = true; setStatus('Your edits are not sent yet. Last sent ' + when(sentAt) + '.'); }
-  });
+  form.addEventListener('input', (event) => edited(fieldOf.get(event.target)));
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (archived) return;
     send.disabled = true;
     sendError.hidden = true;
     setStatus('Sending…');
+    const sending = new Map(Array.from(fields, ([key, field]) => [key, field.read()]));
     try {
       const response = await fetch('api/answers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(collect()) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (response.status === 409) {
-          if (data.answers && data.answers.sentAt) sentAt = data.answers.sentAt;
+          settle(data.answers);
           showArchived(data.answers && data.answers.archivedAt);
         }
         throw new Error(data.error || 'The server answered ' + response.status + '.');
       }
-      sentAt = data.answers.sentAt;
-      dirty = false;
-      setStatus('Sent ' + when(sentAt) + '. ' + describe(data.answers));
+      sent = data.answers;
+      sentAt = sent.sentAt;
+      loaded = true;
+      // Anything changed while the send was on its way is still unsent.
+      updateDraft((entries) => {
+        for (const key of Object.keys(entries)) if (usable(key) === undefined || same(usable(key), sending.get(key))) delete entries[key];
+        draft.base = sentAt;
+      });
+      showStatus();
+      showUnsent();
+      if (!unsent()) setStatus('Sent ' + when(sentAt) + '. ' + describe(sent));
     } catch (error) {
       sendError.textContent = 'Not sent. ' + (error instanceof TypeError ? 'The page could not reach its server.' : error.message) + ' What you entered is still here.';
       sendError.hidden = false;
-      setStatus(sentAt ? 'Last sent ' + when(sentAt) + '.' : 'Not sent yet.');
+      showStatus();
     } finally {
       send.disabled = archived;
     }
@@ -252,12 +407,30 @@ $('archive-yes').addEventListener('click', async () => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'The server answered ' + response.status + '.');
     note.textContent = '';
+    settle(data.answers);
     showArchived(data.answers.archivedAt);
   } catch (error) {
     note.textContent = 'Not archived. ' + (error instanceof TypeError ? 'The page could not reach its server.' : error.message);
   }
 });
 
+if (form) {
+  const confirming = (on) => { $('unsent-confirm').hidden = !on; $('unsent-discard').hidden = on; };
+  $('unsent-discard').addEventListener('click', () => { confirming(true); $('unsent-yes').focus(); });
+  $('unsent-keep').addEventListener('click', () => { confirming(false); $('unsent-discard').focus(); });
+  $('unsent-yes').addEventListener('click', () => {
+    confirming(false);
+    updateDraft((entries) => { for (const key of Object.keys(entries)) delete entries[key]; });
+    showSettled();
+    showStatus();
+    showUnsent();
+    if (archived) showArchived();
+  });
+}
+
+showDraft();
+showStatus();
+showUnsent();
 load();
 })();`;
 
@@ -316,6 +489,11 @@ function renderComment(question: Question, domId: string): string {
 <textarea id="${domId}-comment" name="${domId}-comment" rows="2" data-comment></textarea></div>`;
 }
 
+/** Changes whenever the author changes the question or item, so a pick made on the old one is not taken for the new one. */
+function versionOf(entry: Question | Item): string {
+  return createHash('sha256').update(JSON.stringify(entry)).digest('hex').slice(0, 12);
+}
+
 function renderQuestion(question: Question, index: number): string {
   const domId = `q${index}`;
   const id = e(question.id);
@@ -343,7 +521,7 @@ ${info}<textarea id="${domId}" name="${domId}" rows="3" data-answer>${e(value)}<
 <div class="other-box" hidden><label for="${domId}-other">Your own answer</label><textarea id="${domId}-other" name="${domId}-other" rows="2" data-other></textarea></div>`;
     })
     .join('\n');
-  return `<fieldset class="${className}" data-question="${id}" data-type="${question.type}">
+  return `<fieldset class="${className}" data-question="${id}" data-type="${question.type}" data-version="${versionOf(question)}">
 <legend>${promptHtml(question)}</legend>
 ${info}<div class="choices">
 ${rendered}
@@ -412,10 +590,18 @@ function renderItem(item: Item, index: number, options: RenderPageOptions): stri
 ${verdict}<label class="note-label" for="note-${index}">${noteLabel}<span class="visually-hidden"> ${e(item.title)}</span></label>
 <textarea id="note-${index}" name="note-${index}" rows="3"></textarea>
 </div>`);
-  return `<article class="card item" id="item-${e(item.id)}" data-item="${e(item.id)}" aria-labelledby="item-${index}-title">
+  return `<article class="card item" id="item-${e(item.id)}" data-item="${e(item.id)}" data-version="${versionOf(item)}" aria-labelledby="item-${index}-title">
 ${parts.filter(Boolean).join('\n')}
 </article>`;
 }
+
+const UNSENT_NOTICE = `<div id="unsent" class="notice" hidden>
+<p id="unsent-text" role="status"></p>
+<div id="unsent-gone" hidden><p>I've removed the place for this, so it won't be sent:</p><div id="unsent-gone-words"></div></div>
+<button type="button" id="unsent-discard">Discard unsent answers</button>
+<div id="unsent-confirm" hidden><p>Discard everything you entered on this device and didn't send?</p><div class="archive-actions"><button type="button" class="danger" id="unsent-yes">Discard</button><button type="button" id="unsent-keep">Keep</button></div></div>
+</div>
+`;
 
 /** Renders a checked manifest as a complete HTML page. Every manifest string is escaped. */
 export function renderPage(input: Manifest, options: RenderPageOptions = {}): string {
@@ -442,7 +628,7 @@ ${items.map((item, index) => renderItem(item, index, options)).join('\n')}
   }
   const content = empty
     ? `<p class="card empty" id="empty">I don't have anything for you to review on this page.</p>`
-    : `<form id="review" novalidate>
+    : `<form id="review" data-page="${e(manifest.id)}" novalidate>
 ${sections.join('\n')}
 </form>`;
   const bar = empty
@@ -458,7 +644,7 @@ ${paragraph(manifest.summary, 'lead')}
 </header>
 <div id="archived-banner" class="notice archived" role="status" hidden><strong>This page is archived<span id="archived-at"></span>.</strong> I won't take more answers.<span id="archived-last"></span></div>
 <div id="load-error" class="notice error" role="alert" hidden></div>
-<noscript><p class="notice">Sending answers needs JavaScript.</p></noscript>
+${empty ? '' : UNSENT_NOTICE}<noscript><p class="notice">Sending answers needs JavaScript.</p></noscript>
 ${content}
 <section id="archive" aria-labelledby="archive-heading">
 <h2 id="archive-heading">Archive</h2>

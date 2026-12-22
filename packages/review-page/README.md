@@ -156,6 +156,22 @@ Each send replaces the latest answers in `answers.json` (written to a temporary 
 
 The server does not serve `answers.json`, `answers.jsonl` or dot files as static files. It reads `review.json` on every request, so rebuilding the page needs no restart.
 
+## Unsent answers
+
+The page saves each field the owner changes in the browser's `localStorage` as they type, and restores it on the next load. A reload, a rotation or a closed tab does not lose it. The page never sends a restored answer on its own. One sentence at the top says that answers were restored, and **Discard unsent answers** removes them after a confirmation.
+
+| Case | What the page does |
+| --- | --- |
+| Answers were sent from another device since | Fields changed here keep the unsent answer. Every other field shows the newer sent answer, and the sentence says when it was sent. A draft that matches what was sent is dropped |
+| The page is archived | Shows the unsent answers read-only, and says they were never sent |
+| A question or item was changed | Typed words come back. A picked option or verdict does not, because it was picked on the old wording. "Something else" is the exception. The sentence gives the number of picks left out |
+| A question or item was removed | Shows the typed words in the notice at the top, so they can be copied. They are not sent |
+| Two pages on one host | Each path and page `id` has its own draft |
+| Storage is blocked or full | The page works as before, and the line beside Send says that this browser can't keep the edits |
+| Answers are sent | Clears the draft. A field changed while the send was on its way stays unsent |
+
+The draft stays in that browser until the owner sends or discards it. Keep an item's or question's `id` when you rebuild a page, because the draft is matched by `id`.
+
 ## Functions
 
 | Function | Returns |
@@ -178,6 +194,13 @@ An index entry is `{ id, title, url, host?, created?, updated?, status?, archive
 Depends on `@uppercut-labs/static-file-server`, `@uppercut-labs/read-body-with-size-limit` and `@uppercut-labs/security-headers`. Node 18 or later.
 
 ## Changelog
+
+### 1.3.0
+
+- The page keeps unsent answers in the browser as the owner types and restores them on the next load, with a sentence that says so and a button to discard them. See [Unsent answers](#unsent-answers) for what happens after a send from another device, an archive, a rebuild, or when storage is blocked or full.
+- Text typed before the saved answers finish loading is no longer overwritten by them.
+- An archived page no longer describes unsent edits as answers that were sent.
+- The manifest, the API and `answers.json` are unchanged. Rebuild a page with `build` to add this to it. A page still served by a version before 1.2.0 needs its server restarted on the new version too, because an older server refuses the `other` and `comments` fields the page sends.
 
 ### 1.2.0
 

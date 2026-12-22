@@ -90,7 +90,6 @@ describe('fixed page copy', () => {
     expect(script).toContain("return parts.length ? parts.join(', ') + '.' : 'Nothing marked.';");
     expect(script).toContain("if (approved) parts.push(approved + ' approved');");
     expect(script).toContain("if (changes) parts.push(changes + ' needs changes');");
-    expect(script).toContain("if (data.answers && data.answers.sentAt) sentAt = data.answers.sentAt;");
     expect(script).toContain("setStatus('Sending…');");
     expect(script).toContain('What you entered is still here.');
     expect(script).toContain('The page could not reach its server.');
