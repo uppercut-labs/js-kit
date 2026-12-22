@@ -1,12 +1,6 @@
 # js-kit
 
-Small, focused JavaScript and TypeScript modules from Uppercut Labs. [`@uppercut-labs/js-kit`](packages/js-kit) holds all of them, one import each, and new modules are added there:
-
-```sh
-npm install @uppercut-labs/js-kit
-```
-
-The packages below are also on npm on their own. Every package is at version 1.0.0 or later.
+Small, focused JavaScript and TypeScript packages from Uppercut Labs. Every package is at version 1.0.0 or later and published on its own under the `@uppercut-labs` scope on npm.
 
 | Package | What it does |
 | --- | --- |
