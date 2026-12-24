@@ -45,7 +45,8 @@ const INDEX = `<!doctype html><html><head><style>
 </script>
 </body></html>`;
 
-describe.skipIf(launched === null)('with a browser', () => {
+// The first page a new browser opens can take more than the default 5 seconds on a CI machine.
+describe.skipIf(launched === null)('with a browser', { timeout: 30_000 }, () => {
   let dir: string;
   let site: ServedFolder;
 
@@ -64,9 +65,8 @@ describe.skipIf(launched === null)('with a browser', () => {
   it('collects page errors and failed requests', async () => {
     const { context, page, errors, failedRequests } = await openPage(launched!.browser, { width: 800, height: 600 });
     await page.goto(site.url);
-    await page.waitForTimeout(100);
-    expect(errors.some((e) => e.includes('boom'))).toBe(true);
-    expect(failedRequests.some((r) => r.startsWith('404') && r.includes('missing.png'))).toBe(true);
+    await expect.poll(() => errors.some((e) => e.includes('boom'))).toBe(true);
+    await expect.poll(() => failedRequests.some((r) => r.startsWith('404') && r.includes('missing.png'))).toBe(true);
     await context.close();
   });
 
