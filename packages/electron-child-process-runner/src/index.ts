@@ -1,5 +1,6 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
+import { win32 } from 'node:path';
 
 /** Result of a run, resolved by `done` once the process and its pipes are finished. */
 export interface Outcome {
@@ -155,7 +156,9 @@ export function startProcess(options: StartProcessOptions): RunningProcess {
     if (pid === undefined) return;
     if (platform === 'win32') {
       try {
-        const killer = spawnFn('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+        // Windows looks up a bare name in the current folder before PATH, so a planted taskkill.exe there would run.
+        const taskkill = win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+        const killer = spawnFn(taskkill, ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
         killer.on?.('error', () => {
           try {
             child.kill();
