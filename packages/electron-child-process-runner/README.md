@@ -83,7 +83,7 @@ The returned reader has `push(chunk)`, `end()` (returns `{ leftover, skipping }`
 
 ## Process tree
 
-On macOS and Linux the child is started detached as a group leader, and a kill sends `SIGKILL` to the whole group. On Windows a kill runs `taskkill /PID <pid> /T /F`, and falls back to `child.kill()` if `taskkill` cannot start.
+On macOS and Linux the child is started detached as a group leader, and a kill sends `SIGKILL` to the whole group. On Windows a kill runs `%SystemRoot%\System32\taskkill.exe /PID <pid> /T /F`, and falls back to `child.kill()` if `taskkill` cannot start. It names `taskkill` by its full path because Windows looks for a bare name in the current folder before `PATH` (since 1.0.1).
 
 ## License
 

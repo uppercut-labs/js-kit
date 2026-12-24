@@ -83,7 +83,7 @@ The packaging and install templates a desktop Electron app needs are in `scripts
 | `scripts/linux/container-check.sh` | the installed check of a Linux package in a clean container; it finds `@uppercut-labs/desktop-installed-check`'s `installed-check.sh` mounted at `/kit` |
 | `scripts/mac/entitlements.app.plist`, `entitlements.app.adhoc.plist`, `entitlements.helper.plist` | macOS signing with the hardened runtime (the ad-hoc set keeps library validation off, which an ad-hoc signed Electron app needs to start) |
 
-Point the app's packaging at `node_modules/@uppercut-labs/desktop-premium-bar/scripts/` instead of keeping its own copies. The `.in` files are templates: the app's packaging script fills in `@PRODUCT_NAME@`, `@APP_ID@`, `@LINUX_NAME@`, `@VERSION@` and the other `@NAME@` placeholders. `install.cmd` starts an `install.ps1` that the app supplies next to it.
+Point the app's packaging at `node_modules/@uppercut-labs/desktop-premium-bar/scripts/` instead of keeping its own copies. The `.in` files are templates: the app's packaging script fills in `@PRODUCT_NAME@`, `@APP_ID@`, `@LINUX_NAME@`, `@VERSION@` and the other `@NAME@` placeholders. `install.cmd` starts an `install.ps1` that the app supplies next to it, with the system PowerShell named by its full path, so a `powershell` file in the folder it runs from is never started (since 1.0.1).
 
 ## Tests
 

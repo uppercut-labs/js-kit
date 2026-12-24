@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import type { ChildProcess } from 'node:child_process';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { startProcess } from '../src/index.js';
 
 const node = process.execPath;
@@ -281,7 +281,12 @@ describe('startProcess with an injected spawn', () => {
     expect(child.killed).toEqual(['SIGKILL']);
   });
 
-  it('kills the tree on Windows with taskkill', () => {
+  // A bare name is looked up in the current folder first on Windows, where a planted taskkill.exe would run instead.
+  it.each([
+    ['D:\\Win', 'D:\\Win\\System32\\taskkill.exe'],
+    ['', 'C:\\Windows\\System32\\taskkill.exe'],
+  ])('kills the tree on Windows with the system taskkill (SystemRoot %j)', (systemRoot, taskkill) => {
+    vi.stubEnv('SystemRoot', systemRoot);
     const child = fakeChild(777);
     const spawned: Array<{ command: string; args: readonly string[] }> = [];
     const run = startProcess({
@@ -293,7 +298,8 @@ describe('startProcess with an injected spawn', () => {
       },
     });
     run.kill();
-    expect(spawned[1]).toEqual({ command: 'taskkill', args: ['/PID', '777', '/T', '/F'] });
+    vi.unstubAllEnvs();
+    expect(spawned[1]).toEqual({ command: taskkill, args: ['/PID', '777', '/T', '/F'] });
   });
 
   it('uses child.kill on Windows when taskkill cannot start', async () => {
@@ -302,7 +308,7 @@ describe('startProcess with an injected spawn', () => {
       command: 'tool.exe',
       platform: 'win32',
       spawn: (command) => {
-        if (command === 'taskkill') {
+        if (command.endsWith('taskkill.exe')) {
           const killer = fakeChild(2);
           queueMicrotask(() => killer.emit('error', new Error('ENOENT')));
           return killer as unknown as ChildProcess;
