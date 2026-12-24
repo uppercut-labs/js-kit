@@ -195,7 +195,7 @@ describe('installed-check.sh', () => {
     });
   });
 
-  // A stand-in installed app: a copy of `sleep` placed where the script looks for the app's executable,
+  // A stand-in installed app: a copied system program placed where the script looks for the app's executable,
   // so the script finds it by the program file of the process, as it finds the real app.
   describe.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')('with a running stand-in app', () => {
     let dir: string;
@@ -209,11 +209,14 @@ describe('installed-check.sh', () => {
         process.platform === 'darwin' ? join(dir, 'apps', 'Example App.app') : join(dir, 'apps', `example-0.0.0-linux-${arch}`);
       const exe = process.platform === 'darwin' ? join(root, 'Contents', 'MacOS', 'example') : join(root, 'example');
       mkdirSync(join(exe, '..'), { recursive: true });
-      copyFileSync(process.platform === 'darwin' ? '/bin/sleep' : '/usr/bin/sleep', exe);
+      // Linux copies the shell, which waits in `read`. On Ubuntu 26.04 `sleep` is one name of a program that holds
+      // every coreutils command, so a copy with another name does not run.
+      const [program, args] = process.platform === 'darwin' ? ['/bin/sleep', ['120']] as const : ['/bin/sh', ['-c', 'read -r line']] as const;
+      copyFileSync(program, exe);
       // macOS kills a copied system program until it carries its own signature.
       if (process.platform === 'darwin') await exec('codesign', ['-f', '-s', '-', exe]);
       options = { packageEnv: join(dir, 'package.env'), evidenceDir: join(dir, 'evidence'), installTo: join(dir, 'apps'), kind: 'portable' };
-      child = spawn(exe, ['120'], { stdio: 'ignore' });
+      child = spawn(exe, args, { stdio: ['pipe', 'ignore', 'ignore'] });
       await new Promise((resolve) => setTimeout(resolve, 500));
     });
     afterAll(() => {
