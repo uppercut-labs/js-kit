@@ -23,8 +23,9 @@ it("reads the same files from a tarball as tar does, however long their paths", 
   });
   const paths: readonly string[] = files.map(({ path }: PackedFile): string => path);
   expect(paths).toContain(deeper);
-  // The tar of macOS prints the accent as a separate character.
-  expect(paths.map((path: string): string => `package/${path}`)).toEqual(listed.stdout.normalize("NFC").trim().split(/\r?\n/));
+  // The tar of macOS prints the accent as a separate character, and that of Windows in the console's code page.
+  const plain = (text: string): string => (process.platform === "win32" ? text.replace(/[^\x00-\x7f]+/g, "?") : text.normalize("NFC"));
+  expect(paths.map((path: string): string => plain(`package/${path}`))).toEqual(plain(listed.stdout).trim().split(/\r?\n/));
   const texts: Readonly<Record<string, string>> = Object.fromEntries(
     files.map(({ path, data }: PackedFile): readonly [string, string] => [path, new TextDecoder().decode(data)]),
   );

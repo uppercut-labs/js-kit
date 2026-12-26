@@ -13,7 +13,7 @@ import {
 import { type Consumer, type InstallOptions, withInstalledPackage } from "./consumer.js";
 import { type PackageExport, packageExports } from "./exports.js";
 import { type JsonObject, objectField } from "./json.js";
-import { failureText, runCommand, type RunResult } from "./run.js";
+import { failureText, runCommand, type RunResult, withoutFolder } from "./run.js";
 import { manifestOf, openTarball, type PackedFile, type PackedPackage, packPackage } from "./tarball.js";
 import { findTypescript, typeFindings } from "./type-check.js";
 
@@ -68,7 +68,7 @@ type CheckResult = {
 
 /** A failed run in the program's own words, with paths written from the empty project, which is gone by the time it is read. */
 function installedFailure(run: RunResult, timeoutMs: number, folder: string): string {
-  return failureText(run, timeoutMs).replaceAll(`${folder}/`, "");
+  return withoutFolder(failureText(run, timeoutMs), folder);
 }
 
 function isCode(path: string): boolean {

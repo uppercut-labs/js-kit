@@ -92,6 +92,13 @@ function errorLines(output: string): string {
     .join("\n").trim();
 }
 
+/** The text with paths written from the folder. Windows programs print either slash, and two of them inside quotes. */
+export function withoutFolder(text: string, folder: string): string {
+  if (process.platform !== "win32") return text.replaceAll(`${folder}/`, "");
+  const parts: readonly string[] = folder.split(/[\\/]/).map((part: string): string => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return text.replace(new RegExp(`${parts.join("[\\\\/]+")}[\\\\/]+`, "gi"), "");
+}
+
 /** What went wrong with a run, in the words of the program itself. */
 export function failureText(result: RunResult, timeoutMs: number): string {
   if (result.isTimedOut) return `it did not finish in ${timeoutMs / 1000} seconds`;

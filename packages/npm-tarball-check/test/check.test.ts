@@ -295,7 +295,7 @@ describe("when the check itself cannot run", (): void => {
       [["--script", "gone.mjs"], folder, "gone.mjs does not exist"],
       [["--colour"], folder, "Unknown option"],
       [[], createPackage({ exports: {}, bin: {} }), "no exports and no commands, so there is nothing to check"],
-      [[], createPackage({ scripts: { prepack: "echo broken >&2; exit 4" } }), "npm pack --pack-destination"],
+      [[], createPackage({ scripts: { prepack: 'node -e "process.exit(4)"' } }), "npm pack --pack-destination"],
       [[], noTypescript, "typescript is not installed here"],
     ];
     for (const [args, cwd, message] of cases) {
@@ -308,7 +308,7 @@ describe("when the check itself cannot run", (): void => {
 
   it("refuses a temporary folder under somebody else's node_modules", async (): Promise<void> => {
     const folder: string = createPackage();
-    const run: CommandResult = await runCheck([], folder, { TMPDIR: folder });
+    const run: CommandResult = await runCheck([], folder, { TMPDIR: folder, TEMP: folder, TMP: folder });
     expect(run.stderr).toContain("has a node_modules folder, so a project in");
     expect(run.code).toBe(2);
   });

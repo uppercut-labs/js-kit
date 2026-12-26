@@ -143,7 +143,7 @@ process.exitCode = result.code;
 
 ## Limits
 
-- The host cannot be a Windows machine, and neither is a login shell that prints to standard output for a command (git refuses that too).
+- The host cannot be a Windows machine, and its login shell must print nothing to standard output when it runs a command (git refuses that too).
 - Submodules arrive empty and Git LFS files arrive as pointers. It says so when a project has either.
 - Two processes that leave the command's tree between two looks (every 2 seconds) and lose their parent are not found.
 - `*` and `**` in `--pull` skip names that start with a dot, and links to folders are not followed.

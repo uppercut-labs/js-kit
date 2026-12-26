@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { NoticesConfig } from "./config.js";
@@ -64,7 +64,7 @@ async function run(args: Arguments): Promise<number> {
     ...(overrides === undefined ? {} : { overrides }),
   });
   const file: string = resolve(dirname(path), output);
-  const shown: string = relative(process.cwd(), file) || file;
+  const shown: string = relative(process.cwd(), file).split(sep).join("/") || file;
   const count: number = found.reduce((total: number, { entries }: NoticeSection): number => total + (entries?.length ?? 0), 0);
   if (!args.isCheck) {
     mkdirSync(dirname(file), { recursive: true });

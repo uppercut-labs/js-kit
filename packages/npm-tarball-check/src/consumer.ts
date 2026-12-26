@@ -26,7 +26,7 @@ const INSTALL_TIMEOUT_MS: number = 5 * 60_000;
 function refuseBorrowedModules(folder: string): void {
   for (let above: string = dirname(folder); above !== dirname(above); above = dirname(above)) {
     if (existsSync(join(above, "node_modules"))) {
-      throw new Error(`${above} has a node_modules folder, so a project in ${folder} is not empty. Point TMPDIR somewhere else`);
+      throw new Error(`${above} has a node_modules folder, so a project in ${folder} is not empty. Point ${process.platform === "win32" ? "TEMP" : "TMPDIR"} somewhere else`);
     }
   }
 }

@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import type { Finding } from "./audit.js";
 import type { Consumer } from "./consumer.js";
 import type { PackageExport } from "./exports.js";
-import { failureText, runCommand, type RunResult } from "./run.js";
+import { failureText, runCommand, type RunResult, withoutFolder } from "./run.js";
 
 const COMPILE_TIMEOUT_MS: number = 5 * 60_000;
 
@@ -72,7 +72,7 @@ export async function typeFindings(
   });
   if (run.code === 0) return [];
   const installed: string = relative(folder, packageFolder).split(sep).join("/");
-  const findings: readonly Finding[] = [...run.stdout.replaceAll(`${folder}/`, "").matchAll(/^(\S.*?)\((\d+),\d+\): error (TS\d+: .*)$/gm)].flatMap(
+  const findings: readonly Finding[] = [...withoutFolder(run.stdout, folder).matchAll(/^(\S.*?)\((\d+),\d+\): error (TS\d+: .*)$/gm)].flatMap(
     ([, path = "", line, message = ""]: RegExpExecArray): readonly Finding[] => {
       const hint: string =
         !hasNodeTypes && /'node:|'Buffer'|'node'|@types\/node/.test(message)
