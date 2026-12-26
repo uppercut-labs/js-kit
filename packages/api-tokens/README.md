@@ -29,7 +29,7 @@ const tokens = createApiTokens({
 });
 
 const { token, record } = await tokens.create({ ownerId: user.id, name: "Laptop", scopes: ["notes:read"] });
-// token: acme_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8   Show it now. It cannot be read back.
+// token: acme_ and 43 more characters.   Show it now. It cannot be read back.
 
 const result = await tokens.authenticate(request.headers.get("authorization"));
 if (result.kind === "refused") {

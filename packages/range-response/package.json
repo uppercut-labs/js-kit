@@ -46,6 +46,14 @@
   "engines": {
     "node": ">=22"
   },
+  "peerDependencies": {
+    "@types/node": ">=22"
+  },
+  "peerDependenciesMeta": {
+    "@types/node": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@cloudflare/workers-types": "4.20260702.1",
     "@types/node": "22.15.3",

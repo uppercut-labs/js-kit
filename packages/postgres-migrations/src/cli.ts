@@ -15,6 +15,7 @@ const USAGE: string = `usage: postgres-migrations up       [options]
   --url-var <name>    the environment variable with the connection string (DATABASE_URL)
   --table <name>      the record table, as name or schema.name (schema_migrations)
   --ignore <file>     a .sql file in the folder that is not a migration; can be repeated
+  --help              show this text
 
 exit codes: 0 done, 1 refused or failed, 2 wrong usage`;
 
@@ -106,6 +107,10 @@ async function run(client: SqlClient, given: Arguments, migrations: readonly Mig
 }
 
 async function main(argv: readonly string[]): Promise<void> {
+  if (argv.includes("--help")) {
+    console.log(USAGE);
+    return;
+  }
   const given: Arguments = readArguments(argv);
   const migrations: readonly Migration[] = await loadMigrations(given.folder, { ignore: given.ignore });
   let connection: PgConnection = await connect(given.urlVariable);

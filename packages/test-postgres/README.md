@@ -7,7 +7,7 @@ It also stands in for Neon's HTTP endpoint, so code that uses the `neon()` drive
 ## Install
 
 ```sh
-npm install --save-dev @uppercut-labs/test-postgres pg
+npm install --save-dev @uppercut-labs/test-postgres pg @types/pg
 ```
 
 For machines without Postgres, add PGlite:

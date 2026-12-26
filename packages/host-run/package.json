@@ -44,6 +44,14 @@
   "engines": {
     "node": ">=22"
   },
+  "peerDependencies": {
+    "@types/node": ">=22"
+  },
+  "peerDependenciesMeta": {
+    "@types/node": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "22.15.3",
     "typescript": "5.9.3",

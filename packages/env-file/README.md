@@ -18,7 +18,7 @@ Take this file as `keys.env`:
 # services
 export MAIL_KEY = "mail-111"   # the live one
 MAP_KEY=map-222
-CLAUDE_API_KEY='claude-333'
+WRITER_KEY='writer-333'
 MAP_KEY=map-444
 PHOTO_KEY=
 ```
@@ -27,8 +27,8 @@ PHOTO_KEY=
 import { requireKey, requireKeys } from '@uppercut-labs/env-file';
 
 const mailKey: string = requireKey('MAIL_KEY', { file: 'keys.env', token: true });
-const keys = requireKeys(['MAP_KEY', 'ANTHROPIC_API_KEY=CLAUDE_API_KEY'], { file: 'keys.env' });
-// { MAP_KEY: 'map-444', ANTHROPIC_API_KEY: 'claude-333' }
+const keys = requireKeys(['MAP_KEY', 'MODEL_KEY=WRITER_KEY'], { file: 'keys.env' });
+// { MAP_KEY: 'map-444', MODEL_KEY: 'writer-333' }
 
 requireKeys(['PHOTO_KEY', 'OTHER_KEY'], { file: 'keys.env' });
 // EnvFileError: keys.env: PHOTO_KEY is empty, OTHER_KEY is missing
