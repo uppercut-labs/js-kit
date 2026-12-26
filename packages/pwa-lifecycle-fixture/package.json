@@ -1,0 +1,65 @@
+{
+  "name": "@uppercut-labs/pwa-lifecycle-fixture",
+  "version": "1.0.0",
+  "description": "A small server that serves version A of an installable web app and then version B, with switches for a broken file, a wrong answer and a cut connection, plus Playwright helpers to test updates, offline use and stale caches.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "pwa",
+    "service-worker",
+    "offline",
+    "playwright",
+    "test-server",
+    "cache"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/pwa-lifecycle-fixture"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@uppercut-labs/static-file-server": "^1.0.2"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.40.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "@uppercut-labs/app-shell-service-worker": "^1.0.0",
+    "@uppercut-labs/browser-qa-harness": "1.0.1",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/pwa-lifecycle-fixture#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

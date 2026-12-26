@@ -1,0 +1,179 @@
+{
+  "$schema": "./clients.schema.json",
+  "clients": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "vendor": "Anthropic",
+      "nameWords": ["claude", "anthropic"],
+      "callbacks": [
+        {
+          "uri": "https://claude.ai/api/mcp/auth_callback",
+          "source": "https://claude.com/docs/connectors/building/authentication",
+          "checkedOn": "2026-12-26",
+          "note": "The web, desktop and phone apps and Cowork all use it."
+        },
+        {
+          "uri": "https://claude.com/api/mcp/auth_callback",
+          "source": null,
+          "note": "In use on servers as a move Claude may make. The vendor's page names only the claude.ai address."
+        },
+        {
+          "uri": "claude://claude.ai/mcp-auth-callback/{id}",
+          "source": null,
+          "note": "In use on one server as the desktop app's own link."
+        }
+      ],
+      "clientIds": [
+        {
+          "uri": "https://claude.ai/oauth/mcp-oauth-client-metadata",
+          "source": "https://claude.ai/oauth/mcp-oauth-client-metadata",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client",
+          "source": "https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client",
+          "checkedOn": "2026-12-26",
+          "note": "Signs its token requests (private_key_jwt)."
+        }
+      ]
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "vendor": "Anthropic",
+      "nameWords": ["claudecode"],
+      "callbacks": [
+        {
+          "uri": "http://localhost/callback",
+          "source": "https://claude.ai/oauth/claude-code-client-metadata",
+          "checkedOn": "2026-12-26",
+          "note": "On another port each time."
+        },
+        {
+          "uri": "http://127.0.0.1/callback",
+          "source": "https://claude.ai/oauth/claude-code-client-metadata",
+          "checkedOn": "2026-12-26",
+          "note": "On another port each time."
+        }
+      ],
+      "clientIds": [
+        {
+          "uri": "https://claude.ai/oauth/claude-code-client-metadata",
+          "source": "https://claude.ai/oauth/claude-code-client-metadata",
+          "checkedOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "vendor": "OpenAI",
+      "nameWords": ["chatgpt", "openai"],
+      "callbacks": [
+        {
+          "uri": "https://chatgpt.com/connector_platform_oauth_redirect",
+          "source": "https://developers.openai.com/plugins/build/auth.md",
+          "checkedOn": "2026-12-26",
+          "note": "Used when the server returns iss on its answers (RFC 9207), and by servers set up before the address below existed."
+        },
+        {
+          "uri": "https://chatgpt.com/connector/oauth/{id}",
+          "source": "https://developers.openai.com/plugins/build/auth.md",
+          "checkedOn": "2026-12-26",
+          "note": "Used with every other server. The id belongs to one connection."
+        }
+      ],
+      "clientIds": [
+        {
+          "uri": "https://chatgpt.com/oauth/client.json",
+          "source": "https://developers.openai.com/plugins/build/auth.md",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "https://chatgpt.com/oauth/{id}/client.json",
+          "source": "https://developers.openai.com/plugins/build/auth.md",
+          "checkedOn": "2026-12-26",
+          "note": "Used with servers that do not return iss."
+        }
+      ]
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "vendor": "Cursor",
+      "nameWords": ["cursor", "grokbuild", "grokbot"],
+      "callbacks": [
+        {
+          "uri": "https://www.cursor.com/agents/mcp/oauth/callback",
+          "source": "https://cursor.com/oauth/mcp-client.json",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "https://www.cursor.com/bot/mcp/oauth/callback",
+          "source": "https://cursor.com/oauth/mcp-client.json",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "https://grok.com/connectors-oauth-exchange-code/",
+          "source": "https://cursor.com/oauth/mcp-client.json",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "http://localhost:8787/callback",
+          "source": "https://cursor.com/oauth/mcp-client.json",
+          "checkedOn": "2026-12-26",
+          "note": "The desktop app."
+        },
+        {
+          "uri": "http://127.0.0.1:8787/callback",
+          "source": "https://cursor.com/oauth/mcp-client.json",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "cursor://anysphere.cursor-mcp/oauth/callback",
+          "source": null,
+          "note": "In use on one server for older desktop versions. The vendor's document no longer lists it."
+        }
+      ],
+      "clientIds": [
+        {
+          "uri": "https://cursor.com/oauth/mcp-client.json",
+          "source": "https://cursor.com/oauth/mcp-client.json",
+          "checkedOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "vendor": "Microsoft",
+      "nameWords": ["vscode", "visualstudiocode"],
+      "callbacks": [
+        {
+          "uri": "https://vscode.dev/redirect",
+          "source": "https://code.visualstudio.com/api/extension-guides/ai/mcp",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "https://insiders.vscode.dev/redirect",
+          "source": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/base/common/oauth.ts",
+          "checkedOn": "2026-12-26"
+        },
+        {
+          "uri": "http://127.0.0.1:33418/",
+          "source": "https://code.visualstudio.com/api/extension-guides/ai/mcp",
+          "checkedOn": "2026-12-26",
+          "note": "On another port when that one is taken."
+        }
+      ],
+      "clientIds": [
+        {
+          "uri": "https://vscode.dev/oauth/client-metadata.json",
+          "source": "https://code.visualstudio.com/api/extension-guides/ai/mcp",
+          "checkedOn": "2026-12-26"
+        }
+      ]
+    }
+  ]
+}

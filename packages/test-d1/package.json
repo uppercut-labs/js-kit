@@ -1,0 +1,69 @@
+{
+  "name": "@uppercut-labs/test-d1",
+  "version": "1.0.0",
+  "description": "A Cloudflare D1 binding for tests with a folder of migrations in it: a fast one over node:sqlite and a true one in workerd through Miniflare, held to the same behaviour by one suite.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "cloudflare",
+    "d1",
+    "sqlite",
+    "testing",
+    "miniflare"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/test-d1"
+  },
+  "engines": {
+    "node": ">=22.16"
+  },
+  "peerDependencies": {
+    "@cloudflare/workers-types": ">=4",
+    "miniflare": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    },
+    "miniflare": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@types/node": "22.20.8",
+    "miniflare": "5.20261217.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/test-d1#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

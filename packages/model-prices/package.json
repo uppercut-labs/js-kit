@@ -1,0 +1,57 @@
+{
+  "name": "@uppercut-labs/model-prices",
+  "version": "1.0.0",
+  "description": "Token prices of widely used language models, each with the vendor's page and the day it was read, a cost function that refuses an unknown model, and a check that fails when a price is too old.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./prices.json": "./dist/prices.json",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "llm",
+    "pricing",
+    "tokens",
+    "cost",
+    "dataset"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/model-prices"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "ajv": "8.21.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/model-prices#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

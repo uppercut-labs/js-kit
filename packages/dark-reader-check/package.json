@@ -1,0 +1,62 @@
+{
+  "name": "@uppercut-labs/dark-reader-check",
+  "version": "1.0.0",
+  "description": "Opens your site in Chromium with the real Dark Reader extension: downloads a pinned, checksum-checked release, proves on a plain page that it works, and says whether it changed your page, was locked out, or did nothing.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "dark-reader",
+    "playwright",
+    "browser-extension",
+    "dark-mode",
+    "testing"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/dark-reader-check"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/dark-reader-check#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "@uppercut-labs/picture-baselines",
+  "version": "1.0.0",
+  "description": "Compares a folder of PNG pictures with the kept ones: says which changed and where, which are new, missing or another size, draws the difference in red, and accepts new pictures only when told to.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "bin": {
+    "picture-baselines": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && tsc -p tsconfig.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "screenshots",
+    "visual-regression",
+    "png",
+    "baselines",
+    "pixelmatch"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/picture-baselines"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "@types/pngjs": "6.0.5",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/picture-baselines#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

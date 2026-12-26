@@ -1,0 +1,59 @@
+{
+  "name": "@uppercut-labs/stripe-rest",
+  "version": "1.0.0",
+  "description": "The small part of the Stripe v1 API that Workers call over fetch: nested form encoding, a pinned version, idempotency keys, a timeout, paging, typed errors that keep Stripe's text out of logs, and signed webhook events.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "stripe",
+    "cloudflare-workers",
+    "fetch",
+    "idempotency",
+    "webhook"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/stripe-rest"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@uppercut-labs/signed-webhooks": "^1.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "stripe": "23.4.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/stripe-rest#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "name": "@uppercut-labs/postgres-migrations",
+  "version": "1.0.0",
+  "description": "Applies a folder of numbered .sql files to Postgres once each, under a lock, one transaction per file, and refuses when an applied file was edited or is gone. Runs over node-postgres, Neon's serverless driver and PGlite, and keeps using the record table a database already has.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./folder": {
+      "types": "./dist/folder.d.ts",
+      "default": "./dist/folder.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "postgres-migrations": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "postgres",
+    "migrations",
+    "neon",
+    "pglite",
+    "schema"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/postgres-migrations"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "pg": ">=8"
+  },
+  "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@neondatabase/serverless": "1.2.2",
+    "@types/node": "22.15.3",
+    "@types/pg": "8.23.1",
+    "@types/ws": "8.18.2",
+    "pg": "8.23.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4",
+    "ws": "8.23.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/postgres-migrations#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

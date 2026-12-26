@@ -1,0 +1,62 @@
+{
+  "name": "@uppercut-labs/sealed-value",
+  "version": "1.0.0",
+  "description": "Encrypt a small secret for storage with AES-256-GCM as one string that names its key, can expire and opens only for the purpose it was sealed for, with key rotation and a way to open values older code stored. Web Crypto only, for Node and Cloudflare Workers.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./older-layouts": {
+      "types": "./dist/older-layouts.d.ts",
+      "default": "./dist/older-layouts.js"
+    },
+    "./cases.json": "./cases/sealed-value.json",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "cases/sealed-value.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "aes-gcm",
+    "encryption-at-rest",
+    "key-rotation",
+    "web-crypto",
+    "cloudflare-workers"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/sealed-value"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "miniflare": "4.20260730.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/sealed-value#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

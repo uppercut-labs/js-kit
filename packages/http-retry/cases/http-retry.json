@@ -1,0 +1,63 @@
+{
+  "about": "The answers uppercut-http-retry (Python) and http-retry (TypeScript) both give. Times are milliseconds. A policy key that is left out keeps its default.",
+  "retryAfter": [
+    {"value": "0", "now": "2026-01-01T12:00:00Z", "ms": 0},
+    {"value": "7", "now": "2026-01-01T12:00:00Z", "ms": 7000},
+    {"value": " 12 ", "now": "2026-01-01T12:00:00Z", "ms": 12000},
+    {"value": "1.5", "now": "2026-01-01T12:00:00Z", "ms": 1500},
+    {"value": "120", "now": "2026-01-01T12:00:00Z", "ms": 120000},
+    {"value": "", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "  ", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "soon", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "-5", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "nan", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "inf", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "0x10", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "Thu, 01 Jan 2026 12:01:30 GMT", "now": "2026-01-01T12:00:00Z", "ms": 90000},
+    {"value": "Thu, 01 Jan 2026 11:58:30 GMT", "now": "2026-01-01T12:00:00Z", "ms": 0},
+    {"value": "Thursday, 01-Jan-26 12:01:30 GMT", "now": "2026-01-01T12:00:00Z", "ms": 90000},
+    {"value": "Thu Jan  1 12:01:30 2026", "now": "2026-01-01T12:00:00Z", "ms": 90000},
+    {"value": "Mon, 99 Foo 2026 25:61:61 GMT", "now": "2026-01-01T12:00:00Z", "ms": null},
+    {"value": "Thu, 01 Jan 2026 25:00:00 GMT", "now": "2026-01-01T12:00:00Z", "ms": null}
+  ],
+  "delay": [
+    {"name": "backoff 1", "policy": {}, "retry": 0, "retryAfter": null, "random": 0, "ms": 1000},
+    {"name": "backoff 2", "policy": {}, "retry": 1, "retryAfter": null, "random": 0, "ms": 2000},
+    {"name": "backoff 3", "policy": {}, "retry": 2, "retryAfter": null, "random": 0, "ms": 4000},
+    {"name": "backoff 4", "policy": {}, "retry": 3, "retryAfter": null, "random": 0, "ms": 8000},
+    {"name": "backoff 5", "policy": {}, "retry": 4, "retryAfter": null, "random": 0, "ms": 16000},
+    {"name": "backoff 6", "policy": {}, "retry": 5, "retryAfter": null, "random": 0, "ms": 30000},
+    {"name": "backoff 7", "policy": {}, "retry": 6, "retryAfter": null, "random": 0, "ms": 30000},
+    {"name": "Retry-After beats the backoff", "policy": {}, "retry": 0, "retryAfter": "3", "random": 0, "ms": 3000},
+    {"name": "the ceiling holds for Retry-After too", "policy": {}, "retry": 0, "retryAfter": "300", "random": 0, "ms": 30000},
+    {"name": "an unusable Retry-After backs off", "policy": {}, "retry": 2, "retryAfter": "garbage", "random": 0, "ms": 4000},
+    {"name": "the default Retry-After replaces the backoff", "policy": {"defaultRetryAfterMs": 60000, "minDelayMs": 5000, "maxDelayMs": null}, "retry": 3, "retryAfter": null, "random": 0, "ms": 60000},
+    {"name": "the floor holds for a short Retry-After", "policy": {"defaultRetryAfterMs": 60000, "minDelayMs": 5000, "maxDelayMs": null}, "retry": 0, "retryAfter": "2", "random": 0, "ms": 5000},
+    {"name": "no ceiling trusts the server", "policy": {"minDelayMs": 5000, "maxDelayMs": null}, "retry": 0, "retryAfter": "600", "random": 0, "ms": 600000},
+    {"name": "jitter adds a share of the wait", "policy": {"jitter": 0.5, "maxDelayMs": 10000}, "retry": 1, "retryAfter": null, "random": 0.5, "ms": 2500},
+    {"name": "jitter never goes over the ceiling", "policy": {"jitter": 0.5, "maxDelayMs": 10000}, "retry": 3, "retryAfter": null, "random": 1, "ms": 10000},
+    {"name": "another base and factor", "policy": {"baseDelayMs": 500, "factor": 3}, "retry": 2, "retryAfter": null, "random": 0, "ms": 4500},
+    {"name": "a retry count too large to multiply out", "policy": {}, "retry": 5000, "retryAfter": null, "random": 0, "ms": 30000}
+  ],
+  "badPolicy": [
+    {"attempts": 0},
+    {"baseDelayMs": -1},
+    {"minDelayMs": -1},
+    {"jitter": -0.1},
+    {"factor": 0.5},
+    {"maxDelayMs": 1000, "minDelayMs": 2000}
+  ],
+  "calls": [
+    {"name": "an answer at once", "policy": {}, "answers": [{"status": 200}], "waits": [], "ends": 200},
+    {"name": "a 429 with Retry-After, then a 503, then an answer", "policy": {}, "answers": [{"status": 429, "retryAfter": "4"}, {"status": 503}, {"status": 200}], "waits": [4000, 2000], "ends": 200},
+    {"name": "every retried status", "policy": {"attempts": 6}, "answers": [{"status": 500}, {"status": 502}, {"status": 503}, {"status": 504}, {"status": 429}, {"status": 200}], "waits": [1000, 2000, 4000, 8000, 16000], "ends": 200},
+    {"name": "a 404 is an answer", "policy": {}, "answers": [{"status": 404}], "waits": [], "ends": 404},
+    {"name": "a 501 is an answer", "policy": {}, "answers": [{"status": 501}], "waits": [], "ends": 501},
+    {"name": "the last response comes back when the tries run out", "policy": {"attempts": 3}, "answers": [{"status": 503}, {"status": 503}, {"status": 500}], "waits": [1000, 2000], "ends": 500},
+    {"name": "four tries unless told otherwise", "policy": {}, "answers": [{"status": 503}, {"status": 503}, {"status": 503}, {"status": 503}], "waits": [1000, 2000, 4000], "ends": 503},
+    {"name": "one try never waits", "policy": {"attempts": 1}, "answers": [{"status": 503}], "waits": [], "ends": 503},
+    {"name": "only the statuses asked for", "policy": {"statuses": [429]}, "answers": [{"status": 503}], "waits": [], "ends": 503},
+    {"name": "a lost connection, then an answer", "policy": {}, "answers": ["lost", {"status": 200}], "waits": [1000], "ends": 200},
+    {"name": "the error comes back when every connection is lost", "policy": {"attempts": 2}, "answers": ["lost", "lost"], "waits": [1000], "ends": "lost"}
+  ]
+}

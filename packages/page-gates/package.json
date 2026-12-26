@@ -1,0 +1,61 @@
+{
+  "name": "@uppercut-labs/page-gates",
+  "version": "1.0.0",
+  "description": "Checks a rendered page through the Playwright page you already have: sideways overflow, cut-off text, text and tap target size, contrast and visible focus in each theme, raw machine text, and empty or error states that never showed. Returns findings with a selector and a reason, and fails a page that never rendered.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "playwright",
+    "contrast",
+    "focus-visible",
+    "overflow",
+    "tap-target",
+    "page-checks"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/page-gates"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.40.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "@uppercut-labs/browser-qa-harness": "1.0.1",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/page-gates#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

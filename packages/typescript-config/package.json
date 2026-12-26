@@ -1,0 +1,62 @@
+{
+  "name": "@uppercut-labs/typescript-config",
+  "version": "1.0.0",
+  "description": "Strict tsconfig presets for Node programs, published Node libraries, browser apps and Cloudflare Workers, on one shared set of safety flags.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    "./base.json": "./base.json",
+    "./node.json": "./node.json",
+    "./library.json": "./library.json",
+    "./browser.json": "./browser.json",
+    "./worker.json": "./worker.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "base.json",
+    "node.json",
+    "library.json",
+    "browser.json",
+    "worker.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "tsconfig",
+    "typescript",
+    "strict",
+    "cloudflare-workers"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/typescript-config"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.8"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@types/node": "22.15.3",
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3",
+    "typescript-6": "npm:typescript@6.0.3",
+    "typescript-7": "npm:typescript@7.1.2",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/typescript-config#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

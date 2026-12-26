@@ -1,0 +1,57 @@
+{
+  "name": "@uppercut-labs/mcp-known-clients",
+  "version": "1.0.0",
+  "description": "Where Claude, Claude Code, ChatGPT, Cursor and VS Code send people back after an MCP sign-in, each with its source and the day it was read, and the checks that tell a real client from one that only uses its name.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./clients.json": "./dist/clients.json",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "mcp",
+    "oauth",
+    "redirect-uri",
+    "client-id-metadata-document",
+    "dataset"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/mcp-known-clients"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "ajv": "8.21.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/mcp-known-clients#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

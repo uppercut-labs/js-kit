@@ -1,0 +1,69 @@
+{
+  "name": "@uppercut-labs/npm-tarball-check",
+  "version": "1.0.0",
+  "description": "Pack an npm package, install the tarball in an empty project, and check what a user gets: its files, every export at run time and to the type checker, and its commands. Works the same with npm 10, 11 and 12.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "npm-tarball-check": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && npm run build && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "npm",
+    "npm-pack",
+    "tarball",
+    "release",
+    "exports"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/npm-tarball-check"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.4"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "npm-10": "npm:npm@10.9.11",
+    "npm-11": "npm:npm@11.21.3",
+    "npm-12": "npm:npm@12.2.3",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/npm-tarball-check#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

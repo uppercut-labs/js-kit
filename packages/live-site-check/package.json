@@ -1,0 +1,62 @@
+{
+  "name": "@uppercut-labs/live-site-check",
+  "version": "1.0.0",
+  "description": "After a deploy, prove that the live address serves this build: its commit, pages, headers, redirects, assets and real 404s, with no stale cache and no private text. It waits for a deploy, and always stops.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "live-site-check": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && npm run build && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "deploy",
+    "smoke-test",
+    "cloudflare-workers",
+    "vercel",
+    "cache",
+    "sitemap"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/live-site-check"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@uppercut-labs/read-body-with-size-limit": "^1.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/live-site-check#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

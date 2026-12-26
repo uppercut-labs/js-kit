@@ -1,0 +1,63 @@
+{
+  "name": "@uppercut-labs/third-party-notices",
+  "version": "1.0.0",
+  "description": "Write the third-party notices file an app ships from the npm packages in its bundle, its Rust crates and hand-written entries, and fail when the committed file is out of date.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "third-party-notices": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && npm run build && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "licenses",
+    "notices",
+    "third-party-notices",
+    "vite-plugin",
+    "cargo"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/third-party-notices"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "esbuild": "0.28.2",
+    "rolldown": "1.6.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vite-6": "npm:vite@6.4.6",
+    "vite-7": "npm:vite@7.3.6",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/third-party-notices#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,368 @@
+{
+  "keys": {
+    "2026-a": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "2026-b": "ZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1-f4CBgoM"
+  },
+  "currentKeyId": "2026-b",
+  "now": "2027-01-15T08:00:00.000Z",
+  "opened": [
+    {
+      "name": "a token under the current key",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DX_FKiNYSEmgngFHJlNfjLRmDak9XG8cFvyP2V9Mzg",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "plaintext": "refresh-token-1",
+      "needsReseal": false
+    },
+    {
+      "name": "a token under an older key",
+      "sealed": "sv1.2026-a.-.yMnKy8zNzs_Q0dLT.G6ueubbgdfQ_BjsxctmngsbHmY359oC62dUWP6FPiA",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "plaintext": "refresh-token-1",
+      "needsReseal": true
+    },
+    {
+      "name": "an empty text",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.cKL8kQLr9MKmWsY4eTNKOg",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "plaintext": "",
+      "needsReseal": false
+    },
+    {
+      "name": "text beyond ASCII",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.HHvFm-8LwuZ40Zq90P5kC2xZaHxy_aNKtlBIBf4jaDM",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "plaintext": "caf\u00e9 \u20ac \ud83d\ude00\n\u0000",
+      "needsReseal": false
+    },
+    {
+      "name": "a purpose of one part",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfBsUBEG__n_eijcUqRCsG8w",
+      "purpose": [
+        "webhook_secret"
+      ],
+      "plaintext": "secret",
+      "needsReseal": false
+    },
+    {
+      "name": "a purpose with quotes and accents",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfclLDwn6Ocdqp3tngqMSEOQ",
+      "purpose": [
+        "a \"b\" \\ \u00e9",
+        "c"
+      ],
+      "plaintext": "secret",
+      "needsReseal": false
+    },
+    {
+      "name": "one second before its expiry",
+      "sealed": "sv1.2026-b.1800000001.yMnKy8zNzs_Q0dLT.DH_AKiNfVLDDhwy_6i5Bu9mytsXowQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "plaintext": "secret",
+      "needsReseal": false
+    }
+  ],
+  "refused": [
+    {
+      "name": "another user's value",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-2"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "another column of the same user",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.access_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "the same letters split another way",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_tokenuser-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "the parts in another order",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "user-1",
+        "calendar_grant.refresh_token"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "one letter of the ciphertext changed",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.AH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "three bytes cut off the end",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-A",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "the IV changed",
+      "sealed": "sv1.2026-b.-.AAAAAAAAAAAAAAAA.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "relabelled with another key's id",
+      "sealed": "sv1.2026-a.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "sealed with a key nobody has",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.WBSWF0XXdFuGzVrfw24pxsqUTdS58Q",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "an expiry pushed back",
+      "sealed": "sv1.2026-b.1900000000.yMnKy8zNzs_Q0dLT.DH_AKiNfr8_ByDrfnuadyPIqx_lklA",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "an expiry taken off",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfr8_ByDrfnuadyPIqx_lklA",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "not-authentic"
+    },
+    {
+      "name": "a key id that is not configured",
+      "sealed": "sv1.2025-z.-.yMnKy8zNzs_Q0dLT.Gqububbn2ljyjyQZtV--_yYSeuqU2w",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "unknown-key"
+    },
+    {
+      "name": "a key id that every object has",
+      "sealed": "sv1.constructor.-.yMnKy8zNzs_Q0dLT.GqububbnM61w5SfvPbNmLvldOwO7Eg",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "unknown-key"
+    },
+    {
+      "name": "at its expiry",
+      "sealed": "sv1.2026-b.1800000000.yMnKy8zNzs_Q0dLT.DH_AKiNfr8_ByDrfnuadyPIqx_lklA",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "expired"
+    },
+    {
+      "name": "an empty text in place of a sealed value",
+      "sealed": "",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    },
+    {
+      "name": "the secret itself, never sealed",
+      "sealed": "refresh-token-1",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    },
+    {
+      "name": "a later version",
+      "sealed": "sv2.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    },
+    {
+      "name": "a part missing",
+      "sealed": "sv1.2026-b.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    },
+    {
+      "name": "the same bytes spelled another way",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoR",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    },
+    {
+      "name": "white space around it",
+      "sealed": " sv1.2026-b.-.yMnKy8zNzs_Q0dLT.DH_AKiNfsCETUiISLY3xdata-NNVoQ\n",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    },
+    {
+      "name": "too short to hold a tag",
+      "sealed": "sv1.2026-b.-.yMnKy8zNzs_Q0dLT.AAAA",
+      "purpose": [
+        "calendar_grant.refresh_token",
+        "user-1"
+      ],
+      "reason": "malformed"
+    }
+  ],
+  "older": [
+    {
+      "name": "one base64url text with the tag last, a derived key and a bound state",
+      "layout": {
+        "kind": "iv-ciphertext-tag",
+        "text": "yMnKy8zNzs_Q0dLT6whvp5G1kaBeHxrn8_IFmLAUQghNoIiP2fbDSi-kxQ"
+      },
+      "key": {
+        "kind": "hkdf-sha256",
+        "secret": {
+          "kind": "base64",
+          "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        },
+        "salt": "",
+        "info": "app seal v1"
+      },
+      "additionalData": "state-1",
+      "plaintext": "older secret \u00e9"
+    },
+    {
+      "name": "one base64url text with the tag in the middle, bound to nothing",
+      "layout": {
+        "kind": "iv-tag-ciphertext",
+        "text": "yMnKy8zNzs_Q0dLT9LlTjOMh63w0YfuylRzQGX4UBb707IhFF056yj7FQg"
+      },
+      "key": {
+        "kind": "raw",
+        "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      },
+      "additionalData": "",
+      "plaintext": "older secret \u00e9"
+    },
+    {
+      "name": "one base64 text with the tag in the middle and a hashed passphrase",
+      "layout": {
+        "kind": "iv-tag-ciphertext",
+        "text": "yMnKy8zNzs/Q0dLTmXZhWZ1EfqGxC83qqc/XlqtW0CcSCvSNqmhv/Q0rCA=="
+      },
+      "key": {
+        "kind": "sha256",
+        "text": "a passphrase, \u00e9"
+      },
+      "additionalData": "",
+      "plaintext": "older secret \u00e9"
+    },
+    {
+      "name": "three base64 columns",
+      "layout": {
+        "kind": "separate",
+        "iv": "yMnKy8zNzs/Q0dLT",
+        "ciphertext": "fhQFvvTsiEUXTnrKPsVC",
+        "tag": "Tg3XX5Dvydvw5zH77FOhuA=="
+      },
+      "key": {
+        "kind": "raw",
+        "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      },
+      "additionalData": "app|owner-1|provider",
+      "plaintext": "older secret \u00e9"
+    },
+    {
+      "name": "two columns, with a passphrase through HKDF",
+      "layout": {
+        "kind": "separate",
+        "iv": "yMnKy8zNzs/Q0dLT",
+        "ciphertext": "+eXFOmOzvw6JJbML5sKkB8bRoQ9VDSY+iQgSLiHZBw=="
+      },
+      "key": {
+        "kind": "hkdf-sha256",
+        "secret": {
+          "kind": "text",
+          "value": "a passphrase, \u00e9"
+        },
+        "salt": "app/setup/v1",
+        "info": ""
+      },
+      "additionalData": "",
+      "plaintext": "older secret \u00e9"
+    },
+    {
+      "name": "two base64url columns, a salted key and JSON as the additional data",
+      "layout": {
+        "kind": "separate",
+        "iv": "yMnKy8zNzs_Q0dLT",
+        "ciphertext": "PCgpNa22XFcv0F29DqOwUe-McwIPHCoEfY7r2dZ1PA"
+      },
+      "key": {
+        "kind": "hkdf-sha256",
+        "secret": {
+          "kind": "base64",
+          "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        },
+        "salt": "https://issuer.example.test",
+        "info": "state-seal-v1"
+      },
+      "additionalData": "[\"state-v1\",\"user-1\",1800000000]",
+      "plaintext": "older secret \u00e9"
+    }
+  ]
+}

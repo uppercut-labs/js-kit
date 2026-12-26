@@ -1,0 +1,63 @@
+{
+  "name": "@uppercut-labs/test-oidc-issuer",
+  "version": "1.0.0",
+  "description": "An OpenID Connect provider for tests, behind a fetch function or on a local port: discovery, JWKS, the code flow with PKCE and client secrets checked, and userinfo. A test can ask for a wrong audience, an expired token, a stranger's signature or a rotated key.",
+  "license": "MIT",
+  "author": "Uppercut Labs <packages@uppercut-labs.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && vitest run",
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "keywords": [
+    "oidc",
+    "openid-connect",
+    "oauth2",
+    "pkce",
+    "jwks",
+    "testing"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uppercut-labs/js-kit.git",
+    "directory": "packages/test-oidc-issuer"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "jose": "6.3.1",
+    "miniflare": "4.20260730.0",
+    "openid-client": "6.9.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  },
+  "bugs": {
+    "url": "https://github.com/uppercut-labs/js-kit/issues"
+  },
+  "homepage": "https://github.com/uppercut-labs/js-kit/tree/main/packages/test-oidc-issuer#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}
