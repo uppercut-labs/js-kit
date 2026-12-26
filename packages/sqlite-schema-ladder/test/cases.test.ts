@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import BetterSqlite3 from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { climbSchema, inspectSchema, SchemaError } from "../src/index.js";
 import type { Climb, Ladder, SchemaState, SqliteDatabase } from "../src/index.js";
@@ -45,9 +44,22 @@ function readCases(): CaseFile {
 
 const CASES: CaseFile = readCases();
 
-const DRIVERS: readonly { readonly driver: string; readonly open: () => SqliteDatabase }[] = [
+type Driver = { readonly driver: string; readonly open: () => SqliteDatabase };
+
+/** better-sqlite3 is compiled on install, so it is missing where there is no compiler. */
+async function betterSqlite3(): Promise<readonly Driver[]> {
+  try {
+    const { default: BetterSqlite3 } = await import("better-sqlite3");
+    return [{ driver: "better-sqlite3", open: (): SqliteDatabase => new BetterSqlite3(":memory:") }];
+  } catch (error: unknown) {
+    if (error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND") return [];
+    throw error;
+  }
+}
+
+const DRIVERS: readonly Driver[] = [
   { driver: "node:sqlite", open: (): SqliteDatabase => new DatabaseSync(":memory:") },
-  { driver: "better-sqlite3", open: (): SqliteDatabase => new BetterSqlite3(":memory:") },
+  ...(await betterSqlite3()),
 ];
 
 function only(database: SqliteDatabase, sql: string): unknown {

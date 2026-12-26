@@ -32,4 +32,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # dark-reader-check needs a full Chromium: Chrome and Edge no longer load an extension from a folder.
+      - run: npx playwright-core install chromium
+      # The Postgres packages start a server of their own. The Linux image has one.
+      - if: runner.os == 'macOS'
+        run: brew install postgresql@17
       - run: npm run check
