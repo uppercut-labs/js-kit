@@ -10,7 +10,7 @@ It replaces the script every project grows for "build this on the Mac over there
 npm install @uppercut-labs/host-run
 ```
 
-Here: Node 22 or later, `git` and `ssh`. On the host: `git`, `ps`, `nice` and Python 3.9 or later, all of which come with Apple's Command Line Tools, and an account whose login shell is sh, bash or zsh. Nothing is installed on the host, and ssh has to work without a prompt.
+Here, on macOS, Linux or Windows: Node 22 or later, `git` and `ssh`. On the host: `git`, `ps`, `nice` and Python 3.9 or later, all of which come with Apple's Command Line Tools, and an account whose login shell is sh, bash or zsh. Nothing is installed on the host, and ssh has to work without a prompt.
 
 ## Use
 
@@ -143,7 +143,7 @@ process.exitCode = result.code;
 
 ## Limits
 
-- Windows hosts are not supported, and neither is a login shell that prints to standard output for a command (git refuses that too).
+- The host cannot be a Windows machine, and neither is a login shell that prints to standard output for a command (git refuses that too).
 - Submodules arrive empty and Git LFS files arrive as pointers. It says so when a project has either.
 - Two processes that leave the command's tree between two looks (every 2 seconds) and lose their parent are not found.
 - `*` and `**` in `--pull` skip names that start with a dot, and links to folders are not followed.
@@ -157,8 +157,6 @@ npm install && npm test
 ```
 
 The tests start a real sshd on this machine with its own keys, port and home folder, behind a line that can be cut, and run real commands through it: dropped connections, commits and results cut short, a full queue, a killed supervisor, a killed caller, limits, and names with spaces and quotes. They need `/usr/sbin/sshd`, `setsid` and GNU userland. `TEST_HOST_PATH` puts another `python3` first on the host's PATH.
-
-Run on Ubuntu 24.04 with Python 3.13 and 3.9 on the host side.
 
 ## License
 

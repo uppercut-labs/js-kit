@@ -1,8 +1,8 @@
 // Writing receipts around real runs, and reading them back in both languages.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -22,7 +22,7 @@ let project: string = "";
 let file: string = "";
 
 beforeEach((): void => {
-  place = realpathSync(mkdtempSync(join(tmpdir(), "run-receipt-")));
+  place = realpathSync.native(mkdtempSync(join(tmpdir(), "run-receipt-")));
   project = join(place, "home", "film");
   file = join(project, "out", "receipt.json");
   buildRepository(project, [
@@ -30,7 +30,7 @@ beforeEach((): void => {
     { write: ".gitignore", text: "out/\n" },
     { commit: true },
   ]);
-  vi.stubEnv("HOME", join(place, "home"));
+  vi.stubEnv(process.platform === "win32" ? "USERPROFILE" : "HOME", join(place, "home"));
 });
 afterEach((): void => {
   vi.unstubAllEnvs();
@@ -72,8 +72,15 @@ describe("startRun and finish", (): void => {
   it("writes no home folder and no project path", async (): Promise<void> => {
     const receipt: Receipt = await renderFilm();
     expect(readFileSync(file, "utf8")).not.toContain(place);
-    expect(receipt.command).toEqual(["render", "./scene.txt", "--cache=~/.cache"]);
+    expect(receipt.command).toEqual(["render", `.${sep}scene.txt`, "--cache=~/.cache"]);
     expect(receipt.result.details).toEqual({ log: "wrote ./out" });
+  });
+
+  it("shortens the project's path as the caller wrote it, also through a link", async (): Promise<void> => {
+    const link: string = join(place, "link");
+    symlinkSync(project, link, "junction");
+    const started: StartedRun = await startRun({ file, run: "render", root: link, command: ["render", link, project] });
+    expect((await started.finish({ passed: true })).command).toEqual(["render", ".", "."]);
   });
 
   it("removes the earlier receipt before the run, and refuses what is wrong before it too", async (): Promise<void> => {

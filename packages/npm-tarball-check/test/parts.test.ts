@@ -23,7 +23,8 @@ it("reads the same files from a tarball as tar does, however long their paths", 
   });
   const paths: readonly string[] = files.map(({ path }: PackedFile): string => path);
   expect(paths).toContain(deeper);
-  expect(paths.map((path: string): string => `package/${path}`)).toEqual(listed.stdout.trim().split(/\r?\n/));
+  // The tar of macOS prints the accent as a separate character.
+  expect(paths.map((path: string): string => `package/${path}`)).toEqual(listed.stdout.normalize("NFC").trim().split(/\r?\n/));
   const texts: Readonly<Record<string, string>> = Object.fromEntries(
     files.map(({ path, data }: PackedFile): readonly [string, string] => [path, new TextDecoder().decode(data)]),
   );

@@ -51,6 +51,7 @@ export type StartedRun = {
 /** A folder and what is written in its place. */
 export type Place = readonly [folder: string, standIn: string];
 
+const IS_WINDOWS: boolean = process.platform === "win32";
 const SYSTEMS: ReadonlyMap<string, string> = new Map([
   ["darwin", "macos"],
   ["win32", "windows"],
@@ -60,7 +61,7 @@ const SYSTEMS: ReadonlyMap<string, string> = new Map([
 export async function startRun(options: StartOptions): Promise<StartedRun> {
   await rm(options.file, { force: true });
   const root: string = await realpath(options.root);
-  const places: readonly Place[] = await findPlaces(root);
+  const places: readonly Place[] = await findPlaces([resolve(options.root), root]);
   let tools: [string, string][] = [["node", process.versions.node]];
   for (const [name, version] of Object.entries(options.tools ?? {})) {
     tools.push([name, typeof version === "string" ? version : await askVersion(name, version)]);
@@ -107,7 +108,9 @@ export function scrub(text: string, places: readonly Place[]): string {
   let written: string = text;
   for (const [folder, standIn] of places) {
     const literal: string = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    written = written.replace(new RegExp(`${literal}(?![\\p{L}\\p{N}_.-])`, "gu"), (): string => standIn);
+    // Windows takes a path with either slash and in any case.
+    const anySlash: string = IS_WINDOWS ? literal.replace(/\\\\|\//g, "[\\\\/]+") : literal;
+    written = written.replace(new RegExp(`${anySlash}(?![\\p{L}\\p{N}_.-])`, IS_WINDOWS ? "giu" : "gu"), (): string => standIn);
   }
   return written;
 }
@@ -129,18 +132,18 @@ function isList(value: JsonValue): value is readonly JsonValue[] {
   return Array.isArray(value);
 }
 
-/** The project before the home folder, because it is usually inside it. */
-async function findPlaces(root: string): Promise<readonly Place[]> {
+/** The project before the home folder, because it is usually inside it. Both as they are called and as they resolve. */
+async function findPlaces(roots: readonly string[]): Promise<readonly Place[]> {
   const home: string = homedir();
   const realHome: string = existsSync(home) ? await realpath(home) : home;
   const folders: ReadonlyMap<string, string> = new Map([
     [home, "~"],
     [realHome, "~"],
-    [root, "."],
+    ...roots.map((root: string): Place => [root, "."]),
   ]);
   return [...folders]
     .filter(([folder]: Place): boolean => folder.length > 1)
-    .sort(([left]: Place, [right]: Place): number => Number(right === root) - Number(left === root));
+    .sort(([, left]: Place, [, right]: Place): number => Number(right === ".") - Number(left === "."));
 }
 
 async function recordInputs(paths: readonly string[], root: string): Promise<readonly InputRecord[]> {

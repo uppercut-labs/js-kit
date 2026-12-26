@@ -1,6 +1,7 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -15,12 +16,20 @@ export type CommandResult = {
 export const packageRoot: string = resolve(import.meta.dirname, "..");
 let folders: string[] = [];
 
+/** Where npm put one of this package's development tools: beside the package, or higher up in a workspace. */
+function installedFolder(name: string): string {
+  const candidates: readonly string[] = (createRequire(import.meta.url).resolve.paths(name) ?? []).map((modules: string): string => join(modules, name));
+  const found: string | undefined = candidates.find((folder: string): boolean => existsSync(folder));
+  if (found === undefined) throw new Error(`${name} is not installed`);
+  return found;
+}
+
 export function npmPath(major: string): string {
-  return join(packageRoot, "node_modules", `npm-${major}`, "bin/npm-cli.js");
+  return join(installedFolder(`npm-${major}`), "bin/npm-cli.js");
 }
 
 export function createFolder(files: Files): string {
-  const folder: string = realpathSync(mkdtempSync(join(tmpdir(), "tarball-fixture-")));
+  const folder: string = realpathSync.native(mkdtempSync(join(tmpdir(), "tarball-fixture-")));
   folders.push(folder);
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
@@ -50,7 +59,7 @@ export function createPackage(manifest: Manifest = {}, files: Files = {}): strin
     ...files,
   });
   mkdirSync(join(folder, "node_modules"), { recursive: true });
-  symlinkSync(join(packageRoot, "node_modules/typescript"), join(folder, "node_modules/typescript"), "dir");
+  symlinkSync(installedFolder("typescript"), join(folder, "node_modules/typescript"), "junction");
   return folder;
 }
 

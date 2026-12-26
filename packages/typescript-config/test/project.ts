@@ -1,6 +1,7 @@
 import { type ChildProcessWithoutNullStreams, type SpawnSyncReturns, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -21,18 +22,26 @@ export type Project = {
 };
 
 const packageFolder: string = resolve(import.meta.dirname, "..");
-const developmentModules: string = join(packageFolder, "node_modules");
 let folders: string[] = [];
 let packedFolder: string | undefined;
+
+/** Where npm put one of this package's development tools: beside the package, or higher up in a workspace. */
+function installedFolder(name: string): string {
+  const candidates: readonly string[] = (createRequire(import.meta.url).resolve.paths(name) ?? []).map((modules: string): string => join(modules, name));
+  const found: string | undefined = candidates.find((folder: string): boolean => existsSync(folder));
+  if (found === undefined) throw new Error(`${name} is not installed`);
+  return found;
+}
 
 /** The files npm would publish, so a preset left out of `files` or `exports` fails here too. */
 function packedPresets(): string {
   if (packedFolder !== undefined) return packedFolder;
-  const folder: string = realpathSync(mkdtempSync(join(tmpdir(), "typescript-config-packed-")));
+  const folder: string = realpathSync.native(mkdtempSync(join(tmpdir(), "typescript-config-packed-")));
   folders.push(folder);
   const packed: SpawnSyncReturns<string> = spawnSync("npm", ["pack", "--silent", "--pack-destination", folder], {
     cwd: packageFolder,
     encoding: "utf8",
+    shell: process.platform === "win32", // npm is a .cmd file there.
   });
   if (packed.status !== 0) throw new Error(`npm pack failed: ${packed.stderr}`);
   const tarball: string | undefined = readdirSync(folder).find((name: string): boolean => name.endsWith(".tgz"));
@@ -44,7 +53,7 @@ function packedPresets(): string {
 }
 
 async function runCompiler(folder: string, compiler: CompilerName): Promise<CompileResult> {
-  const command: string = join(developmentModules, compiler, "bin", "tsc");
+  const command: string = join(installedFolder(compiler), "bin", "tsc");
   // Not spawnSync: a blocked worker stops answering vitest.
   let child: ChildProcessWithoutNullStreams = spawn(process.execPath, [command, "-p", "tsconfig.json", "--pretty", "false"], {
     cwd: folder,
@@ -62,12 +71,12 @@ async function runCompiler(folder: string, compiler: CompilerName): Promise<Comp
 
 /** A project in its own folder that extends a preset by package name, as a repository would. */
 export function createProject(preset: Preset, files: SourceFiles, compilerOptions: Readonly<Record<string, unknown>> = {}): Project {
-  const folder: string = realpathSync(mkdtempSync(join(tmpdir(), "typescript-config-project-")));
+  const folder: string = realpathSync.native(mkdtempSync(join(tmpdir(), "typescript-config-project-")));
   folders.push(folder);
   cpSync(packedPresets(), join(folder, "node_modules/@uppercut-labs/typescript-config"), { recursive: true });
   for (const name of ["@types/node", "undici-types", "@types/react", "csstype", "@cloudflare/workers-types"]) {
     mkdirSync(dirname(join(folder, "node_modules", name)), { recursive: true });
-    symlinkSync(join(developmentModules, name), join(folder, "node_modules", name), "dir");
+    symlinkSync(installedFolder(name), join(folder, "node_modules", name), "junction");
   }
   const config: string = JSON.stringify({ extends: `@uppercut-labs/typescript-config/${preset}.json`, compilerOptions });
   const everyFile: SourceFiles = { "package.json": '{ "type": "module" }', "tsconfig.json": config, ...files };

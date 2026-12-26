@@ -244,7 +244,7 @@ describe("the command", (): void => {
   function project(sections: string, more: string = ""): string {
     return createFolder({
       "package.json": JSON.stringify({ name: "app", type: "module", dependencies: { thing: "1" } }),
-      "notices.config.mjs": `import { defineNotices, installedPackages } from ${JSON.stringify(join(import.meta.dirname, "../dist/index.js"))};
+      "notices.config.mjs": `import { defineNotices, installedPackages } from ${JSON.stringify(new URL("../dist/index.js", import.meta.url).href)};
 export const notices = defineNotices({
   output: "third-party/NOTICES.txt",
   title: "Notices",

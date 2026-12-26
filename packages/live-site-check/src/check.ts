@@ -307,7 +307,7 @@ class SiteCheck {
   private compareBytes(path: string, response: SiteResponse, file: string): void {
     const built: Uint8Array = readFileSync(resolve(this.folder, file));
     if (Buffer.compare(built, response.bytes) !== 0) {
-      this.report(path, `is not the same as ${file} from this build (${response.bytes.length} bytes served, ${built.length} built)`);
+      this.report(path, `is not the same as ${file.replaceAll("\\", "/")} from this build (${response.bytes.length} bytes served, ${built.length} built)`);
     }
   }
 

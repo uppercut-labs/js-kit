@@ -52,7 +52,7 @@ export async function withInstalledPackage<Result>(
   options: InstallOptions,
   use: (consumer: Consumer) => Promise<Result>,
 ): Promise<Result> {
-  const scratch: string = realpathSync(mkdtempSync(join(tmpdir(), "npm-tarball-check-")));
+  const scratch: string = realpathSync.native(mkdtempSync(join(tmpdir(), "npm-tarball-check-")));
   try {
     const folder: string = join(scratch, "project");
     const home: string = join(scratch, "home");

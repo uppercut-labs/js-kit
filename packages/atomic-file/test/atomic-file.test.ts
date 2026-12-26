@@ -24,7 +24,7 @@ type Writer = {
 };
 
 const isPosix: boolean = process.platform !== "win32";
-const DIST: string = path.join(import.meta.dirname, "..", "dist", "index.js");
+const DIST: string = new URL("../dist/index.js", import.meta.url).href;
 
 function refused(code: string): Error {
   return Object.assign(new Error(`${code}: the file is open elsewhere`), { code });

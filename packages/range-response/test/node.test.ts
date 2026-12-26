@@ -1,9 +1,9 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdtemp, readdir, rename, rm, truncate, utimes, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rename, rm, truncate, utimes, writeFile } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -113,17 +113,14 @@ describe("sendRange over real HTTP", (): void => {
     const partial: string = path.join(folder, "download.mp3");
     await writeFile(partial, SONG.subarray(0, 1_234_567));
     await run("curl", ["--silent", "--fail", "--continue-at", "-", "--output", partial, url]);
-    const { stdout }: { readonly stdout: string } = await run("sha256sum", [partial]).catch(
-      (): Promise<{ readonly stdout: string }> => run("shasum", ["-a", "256", partial]),
-    );
-    expect(stdout.split(" ")[0]).toBe(digest(SONG));
+    expect(digest(await readFile(partial))).toBe(digest(SONG));
   });
 
   it("answers curl's HEAD, 304 and 416", async (): Promise<void> => {
     const { stdout: head }: { readonly stdout: string } = await run("curl", ["--silent", "--head", url]);
     expect(head).toMatch(/^HTTP\/1.1 200 OK\r\n/);
     const etag: string = /etag: (.*)\r/i.exec(head)?.[1] ?? "";
-    const code: readonly string[] = ["--silent", "--output", "/dev/null", "--write-out", "%{http_code}"];
+    const code: readonly string[] = ["--silent", "--output", devNull, "--write-out", "%{http_code}"];
     expect((await run("curl", [...code, "--header", `If-None-Match: ${etag}`, url])).stdout).toBe("304");
     expect((await run("curl", [...code, "--range", "3000000-", url])).stdout).toBe("416");
   });
