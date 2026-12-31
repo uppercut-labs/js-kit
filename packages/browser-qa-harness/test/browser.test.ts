@@ -60,7 +60,8 @@ describe.skipIf(launched === null)('with a browser', { timeout: 30_000 }, () => 
     await site?.close();
     await launched?.browser.close();
     await rm(dir, { recursive: true, force: true });
-  });
+    // A browser that has run all of these can take over 10 seconds to shut down on Windows.
+  }, 30_000);
 
   it('collects page errors and failed requests', async () => {
     const { context, page, errors, failedRequests } = await openPage(launched!.browser, { width: 800, height: 600 });
