@@ -211,6 +211,8 @@ export function createStaticHandler(options: StaticOptions): StaticHandler {
           response.end();
           return;
         }
+        // A client that has gone already never takes the stream, and nothing else would close the handle.
+        if (response.destroyed) return;
         // The stream owns the handle from here and closes it when it ends, fails or the client goes away.
         // It never reads past the size that was announced, even if the file grows in place.
         streaming = true;

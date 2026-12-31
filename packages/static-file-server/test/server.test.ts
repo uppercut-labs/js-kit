@@ -1,10 +1,12 @@
+import { closeSync, openSync } from 'node:fs';
 import { mkdir, mkdtemp, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { contentTypeFor, parseRange, resolveStaticPath, startStaticServer } from '../src/index.js';
+import { contentTypeFor, createStaticHandler, parseRange, resolveStaticPath, startStaticServer } from '../src/index.js';
 import type { RunningServer, ServedRequest, StartOptions } from '../src/index.js';
 
 interface Reply {
@@ -66,6 +68,12 @@ afterAll(async () => {
   await Promise.all(running.map((server) => server.close()));
   await rm(outer, { recursive: true, force: true });
 });
+
+function lowestFreeDescriptor(file: string): number {
+  const descriptor = openSync(file, 'r');
+  closeSync(descriptor);
+  return descriptor;
+}
 
 describe('parseRange', () => {
   it('returns null when there is no usable range', () => {
@@ -762,5 +770,39 @@ describe('files replaced while they are served', () => {
         throw error;
       }
     });
+  }, 30_000);
+
+  it('releases the file when the client goes away before the reply', async () => {
+    const dir = path.join(outer, 'gone-early');
+    await mkdir(dir, { recursive: true });
+    const target = path.join(dir, 'big.bin');
+    await writeFile(target, Buffer.alloc(1_000_000, 'z'));
+    let opened = 0;
+    let closed = 0;
+    const handler = createStaticHandler({ root: dir });
+    const server = createServer((req, res) => {
+      opened += 1;
+      // Gone by the time the handler has found and opened the file.
+      res.destroy();
+      void handler(req, res).then(() => {
+        closed += 1;
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    const before = lowestFreeDescriptor(target);
+    for (let i = 0; i < 20; i += 1) {
+      await new Promise<void>((resolve) => {
+        const req = request({ host: '127.0.0.1', port, path: '/big.bin', agent: false });
+        req.on('error', () => undefined);
+        req.on('close', () => resolve());
+        req.end();
+      });
+    }
+    await waitUntil(async () => closed === opened);
+    expect(opened).toBe(20);
+    // A new file gets the lowest free number, so 20 files left open push it up.
+    expect(lowestFreeDescriptor(target)).toBeLessThan(before + 10);
+    await new Promise((resolve) => server.close(resolve));
   }, 30_000);
 });

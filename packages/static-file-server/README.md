@@ -100,6 +100,10 @@ Each response is built from one open file handle: the size, `ETag`, `Last-Modifi
 
 ## Changelog
 
+### 1.0.3
+
+- A client that disconnects before the reply starts no longer leaves the file open until the garbage collector closes it.
+
 ### 1.0.1
 
 - `If-Range` is honoured (RFC 9110 section 13.1.5). A `Range` request whose `If-Range` validator is stale, weak or unparsable now gets the whole file with 200 instead of a 206 slice of a different version. A date validator only counts when it equals `Last-Modified` exactly and the file was last changed at least a second earlier.
